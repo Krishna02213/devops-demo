@@ -1,33 +1,59 @@
+{{- $root := . -}}
+{{- range $slot := list "blue" "green" }}
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ .Release.Name }}
+  name: {{ $root.Release.Name }}-{{ $slot }}
+  labels:
+    app: {{ $root.Release.Name }}
+    slot: {{ $slot }}
 spec:
-  replicas: {{ .Values.replicaCount }}
+  replicas: {{ $root.Values.replicaCount }}
   strategy:
     type: Recreate
   selector:
     matchLabels:
-      app: {{ .Release.Name }}
+      app: {{ $root.Release.Name }}
+      slot: {{ $slot }}
   template:
     metadata:
       labels:
-        app: {{ .Release.Name }}
+        app: {{ $root.Release.Name }}
+        slot: {{ $slot }}
+      annotations:
+        sidecar.istio.io/proxyCPU: "10m"
+        sidecar.istio.io/proxyCPULimit: "200m"
+        sidecar.istio.io/proxyMemory: "48Mi"
+        sidecar.istio.io/proxyMemoryLimit: "128Mi"
     spec:
       securityContext:
         fsGroup: 10001
       containers:
         - name: website
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
-          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          image: "{{ $root.Values.image.repository }}:{{ index $root.Values.blueGreen.images $slot }}"
+          imagePullPolicy: {{ $root.Values.image.pullPolicy }}
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
           ports:
             - name: http
-              containerPort: {{ .Values.containerPort }}
+              containerPort: {{ $root.Values.containerPort }}
           env:
             - name: HOST
               value: "0.0.0.0"
             - name: APP_DB_PATH
               value: /app/data/app.sqlite3
+            - name: APP_ENV
+              value: {{ $root.Release.Namespace | quote }}
+            - name: APP_SLOT
+              value: {{ $slot | quote }}
+            - name: APP_VERSION
+              value: {{ index $root.Values.blueGreen.images $slot | quote }}
           readinessProbe:
             httpGet:
               path: /healthz
@@ -39,3 +65,4 @@ spec:
       volumes:
         - name: data
           emptyDir: {}
+{{- end }}

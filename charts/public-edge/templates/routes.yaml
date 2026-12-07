@@ -1,0 +1,61 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: devops-demo-public
+spec:
+  hosts: ["*"]
+  gateways: [public-gateway]
+  http:
+    - name: dev-preview-slash
+      match:
+        - uri: {exact: /dev/preview}
+      redirect: {uri: /dev/preview/}
+    - name: dev-preview
+      match:
+        - uri: {prefix: /dev/preview/}
+      rewrite: {uri: /}
+      route:
+        - destination:
+            host: devops-demo-preview.dev.svc.cluster.local
+            port: {number: 80}
+      headers:
+        response:
+          set: {x-route-environment: dev, x-route-mode: preview}
+    - name: dev-slash
+      match:
+        - uri: {exact: /dev}
+      redirect: {uri: /dev/}
+    - name: dev-live
+      match:
+        - uri: {prefix: /dev/}
+      rewrite: {uri: /}
+      route:
+        - destination:
+            host: devops-demo.dev.svc.cluster.local
+            port: {number: 80}
+      headers:
+        response:
+          set: {x-route-environment: dev, x-route-mode: live}
+    - name: prod-preview-slash
+      match:
+        - uri: {exact: /preview}
+      redirect: {uri: /preview/}
+    - name: prod-preview
+      match:
+        - uri: {prefix: /preview/}
+      rewrite: {uri: /}
+      route:
+        - destination:
+            host: devops-demo-preview.prod.svc.cluster.local
+            port: {number: 80}
+      headers:
+        response:
+          set: {x-route-environment: prod, x-route-mode: preview}
+    - name: prod-live
+      route:
+        - destination:
+            host: devops-demo.prod.svc.cluster.local
+            port: {number: 80}
+      headers:
+        response:
+          set: {x-route-environment: prod, x-route-mode: live}

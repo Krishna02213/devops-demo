@@ -10,3 +10,9 @@ service:
 
 containerPort: 8080
 
+
+blueGreen:
+  activeSlot: blue
+  images:
+    blue: local
+    green: local

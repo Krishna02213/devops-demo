@@ -31,6 +31,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Type', content_type)
         self.send_header('Content-Length', str(len(body)))
         self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-App-Environment', os.environ.get('APP_ENV', 'local'))
+        self.send_header('X-App-Slot', os.environ.get('APP_SLOT', 'local'))
+        self.send_header('X-App-Version', os.environ.get('APP_VERSION', 'local'))
         self.send_header('X-Content-Type-Options', 'nosniff')
         if content_type == 'application/pdf':
             self.send_header('Content-Disposition', 'attachment; filename="document.pdf"')
@@ -40,6 +43,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlsplit(self.path).path
         try:
+            if path == '/api/info':
+                return self.respond(200, {'environment': os.environ.get('APP_ENV', 'local'), 'slot': os.environ.get('APP_SLOT', 'local'), 'version': os.environ.get('APP_VERSION', 'local')})
             if path == '/api/entries':
                 with sqlite3.connect(DB_PATH) as db:
                     db.row_factory = sqlite3.Row

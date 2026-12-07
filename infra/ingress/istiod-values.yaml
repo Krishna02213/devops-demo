@@ -1,0 +1,20 @@
+autoscaleEnabled: false
+replicaCount: 1
+resources:
+  requests:
+    cpu: 50m
+    memory: 192Mi
+  limits:
+    cpu: 500m
+    memory: 384Mi
+global:
+  proxy:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 48Mi
+      limits:
+        cpu: 200m
+        memory: 128Mi
+meshConfig:
+  accessLogFile: /dev/stdout
