@@ -1,3 +1,7 @@
+{{- $active := .Values.blueGreen.activeSlot -}}
+{{- if not (has $active (list "blue" "green")) }}
+{{- fail "blueGreen.activeSlot must be blue or green" }}
+{{- end }}
 apiVersion: v1
 kind: Service
 metadata:
@@ -6,6 +10,21 @@ spec:
   type: ClusterIP
   selector:
     app: {{ .Release.Name }}
+    slot: {{ $active }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-preview
+spec:
+  type: ClusterIP
+  selector:
+    app: {{ .Release.Name }}
+    slot: {{ ternary "green" "blue" (eq $active "blue") }}
   ports:
     - name: http
       port: {{ .Values.service.port }}

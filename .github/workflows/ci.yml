@@ -40,6 +40,9 @@ jobs:
             --namespace "$NAMESPACE" \
             -f "charts/devops-demo/$NAMESPACE.yaml" > /dev/null
 
+      - name: Test rollout safety
+        run: python3 -m unittest discover -s tests
+
       - name: Build Docker image
         run: docker build -t devops-demo:ci .
 
@@ -100,6 +103,7 @@ jobs:
 
   deploy:
     name: Deploy with Helm
+    timeout-minutes: 15
     needs: push-image
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -145,21 +149,17 @@ jobs:
             echo "NAMESPACE=dev" >> "$GITHUB_ENV"
           fi
 
-      - name: Deploy with Helm
+      - name: Stage, test, and promote blue-green release
+        env:
+          PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
         run: |
-          helm upgrade --install devops-demo charts/devops-demo \
+          test -n "$PUBLIC_BASE_URL"
+          python3 scripts/deploy.py \
             --namespace "$NAMESPACE" \
-            -f "charts/devops-demo/$NAMESPACE.yaml" \
-            --set-string image.repository=946935221576.dkr.ecr.ap-south-1.amazonaws.com/devops-demo \
-            --set-string image.tag="$IMAGE_TAG" \
-            --server-side=false \
-            --wait=legacy \
-            --rollback-on-failure \
-            --timeout 300s \
-            --history-max 10
+            --image-tag "$IMAGE_TAG" \
+            --base-url "$PUBLIC_BASE_URL"
 
       - name: Verify deployment
         run: |
-          kubectl rollout status deployment/devops-demo \
-            --namespace "$NAMESPACE" --timeout=300s
+          kubectl get deployments,pods,services --namespace "$NAMESPACE"
           helm status devops-demo --namespace "$NAMESPACE"

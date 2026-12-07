@@ -10,7 +10,7 @@ function message(text, error = false) {
 }
 
 async function request(options) {
-  const response = await fetch('/api/entries', options);
+  const response = await fetch(new URL('api/entries', document.baseURI), options);
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || 'Request failed.');
   return result;
@@ -39,7 +39,7 @@ async function loadEntries() {
       date.dateTime = entry.created_at;
       if (entry.filename) {
         const link = addText(article, 'a', `Download PDF: ${entry.filename}`);
-        link.href = `/api/files/${encodeURIComponent(entry.id)}`;
+        link.href = new URL(`api/files/${encodeURIComponent(entry.id)}`, document.baseURI).href;
         link.download = entry.filename;
       }
       entries.append(article);
@@ -47,7 +47,7 @@ async function loadEntries() {
     return true;
   } catch {
     entries.replaceChildren();
-    addText(entries, 'p', 'Cannot load entries. Run python3 server.py and open http://localhost:8080.').className = 'empty';
+    addText(entries, 'p', 'Cannot load entries. Please try Refresh in a moment.').className = 'empty';
     return false;
   } finally {
     refresh.disabled = false;
@@ -86,9 +86,9 @@ form.addEventListener('submit', async event => {
     await request({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     form.reset();
     const loaded = await loadEntries();
-    message(loaded ? 'Saved! Your details and PDF are stored on this computer.' : 'Saved successfully. Click Refresh to try loading the entries again.');
+    message(loaded ? 'Saved! Your details and PDF are stored temporarily on this app instance.' : 'Saved successfully. Click Refresh to try loading the entries again.');
   } catch (error) {
-    message(`Could not save: ${error.message} Check that the local server is running.`, true);
+    message(`Could not save: ${error.message}`, true);
   } finally {
     busy = false;
     for (const control of form.elements) control.disabled = false;
@@ -97,3 +97,7 @@ form.addEventListener('submit', async event => {
 form.elements.namedItem('name').addEventListener('input', event => event.target.setCustomValidity(''));
 refresh.addEventListener('click', loadEntries);
 loadEntries();
+
+fetch(new URL('api/info', document.baseURI)).then(response => response.json()).then(info => {
+  document.querySelector('.local-label').textContent = `${info.environment.toUpperCase()} · ${info.slot} · ${info.version.slice(0, 7)}`;
+}).catch(() => {});
