@@ -1,0 +1,4 @@
+replicaCount: 1
+
+storage:
+  size: 2Gi

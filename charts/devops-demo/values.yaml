@@ -1,0 +1,14 @@
+replicaCount: 1
+
+image:
+  repository: devops-demo
+  tag: local
+  pullPolicy: IfNotPresent
+
+service:
+  port: 80
+
+containerPort: 8080
+
+storage:
+  size: 1Gi
