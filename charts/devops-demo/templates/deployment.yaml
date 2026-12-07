@@ -27,6 +27,9 @@ spec:
         sidecar.istio.io/proxyMemory: "48Mi"
         sidecar.istio.io/proxyMemoryLimit: "128Mi"
     spec:
+      {{- if $root.Values.s3.enabled }}
+      serviceAccountName: {{ $root.Values.s3.serviceAccountName }}
+      {{- end }}
       securityContext:
         fsGroup: 10001
       containers:
@@ -54,6 +57,18 @@ spec:
               value: {{ $slot | quote }}
             - name: APP_VERSION
               value: {{ index $root.Values.blueGreen.images $slot | quote }}
+            {{- if $root.Values.s3.enabled }}
+            - name: S3_BUCKET
+              value: {{ required "s3.bucket is required" $root.Values.s3.bucket | quote }}
+            - name: S3_PREFIX
+              value: {{ required "s3.prefix is required" $root.Values.s3.prefix | quote }}
+            - name: AWS_REGION
+              value: {{ $root.Values.s3.region | quote }}
+            - name: AWS_STS_REGIONAL_ENDPOINTS
+              value: regional
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            {{- end }}
           readinessProbe:
             httpGet:
               path: /healthz

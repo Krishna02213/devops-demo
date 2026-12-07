@@ -37,9 +37,9 @@ Use trailing slashes for page URLs. Redirects handle `/dev`, `/preview`, and
 preview requests in their own environment. The badge shows environment and slot.
 
 This is a public HTTP learning demo without authentication. Use disposable test
-data. Each slot has its own temporary SQLite database; data is not copied between
-slots and disappears when its pod is replaced. S3 and durable database work are
-intentionally deferred. S3 will store files; it does not replace profile storage.
+data. Each slot has its own temporary SQLite details database. PDFs now use the private
+S3 bucket described in [the S3 upload lab](s3-uploads.md), and PDF download IDs
+work across slot changes. Durable profile storage is still deferred.
 
 ## Automated blue-green deployment
 

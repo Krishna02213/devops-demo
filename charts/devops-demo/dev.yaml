@@ -1,2 +1,9 @@
 replicaCount: 1
 
+s3:
+  enabled: true
+  bucket: devops-demo-pdfs-946935221576-ap-south-1
+  region: ap-south-1
+  prefix: dev/pdfs
+  roleArn: arn:aws:iam::946935221576:role/devops-demo-dev-s3-role
+  serviceAccountName: devops-demo-s3

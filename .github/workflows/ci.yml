@@ -40,6 +40,9 @@ jobs:
             --namespace "$NAMESPACE" \
             -f "charts/devops-demo/$NAMESPACE.yaml" > /dev/null
 
+      - name: Install application dependencies
+        run: python3 -m pip install -r requirements.txt
+
       - name: Test rollout safety
         run: python3 -m unittest discover -s tests
 

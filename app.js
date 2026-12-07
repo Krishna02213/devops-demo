@@ -83,10 +83,11 @@ form.addEventListener('submit', async event => {
       payload.filename = file.name;
       payload.pdf = await fileAsBase64(file);
     }
-    await request({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const saved = await request({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     form.reset();
     const loaded = await loadEntries();
-    message(loaded ? 'Saved! Your details and PDF are stored temporarily on this app instance.' : 'Saved successfully. Click Refresh to try loading the entries again.');
+    const savedMessage = saved.storage === 's3' ? 'Saved! Your PDF is in S3. Details are temporary on this app instance.' : 'Saved! Details are temporary on this app instance.';
+    message(loaded ? savedMessage : 'Saved successfully. Click Refresh to load the entries again.');
   } catch (error) {
     message(`Could not save: ${error.message}`, true);
   } finally {
@@ -100,4 +101,10 @@ loadEntries();
 
 fetch(new URL('api/info', document.baseURI)).then(response => response.json()).then(info => {
   document.querySelector('.local-label').textContent = `${info.environment.toUpperCase()} · ${info.slot} · ${info.version.slice(0, 7)}`;
+}).catch(() => {});
+
+fetch(new URL('api/storage', document.baseURI)).then(response => response.json()).then(storage => {
+  document.querySelector('.storage-note').textContent = storage.mode === 's3'
+    ? 'PDFs are saved privately in S3. Details are temporary per version. Use test data only.'
+    : 'Learning demo: details and PDFs are temporary on this instance. Use test data only.';
 }).catch(() => {});
