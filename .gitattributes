@@ -1,1 +1,2 @@
+# Treat PDF fixtures as binary in Git so text line-ending conversion and text merging are not applied.
 *.pdf binary

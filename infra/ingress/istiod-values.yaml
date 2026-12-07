@@ -1,20 +1,40 @@
+# Disable automatic scaling for this small Istio control-plane installation when false.
 autoscaleEnabled: false
+# Set the pod replica count consumed by this Helm chart.
 replicaCount: 1
+# Specify CPU/memory budgets here, or Kubernetes resource names inside an RBAC rule.
 resources:
+  # Reserve these resources for scheduling on the existing small worker nodes.
   requests:
+    # Set CPU in cores or millicores; 1000m equals one CPU core.
     cpu: 50m
+    # Set memory; Mi and Gi are binary mebibyte/gibibyte units.
     memory: 192Mi
+  # Cap the container's resource use; exceeding memory limits can cause a restart.
   limits:
+    # Set CPU in cores or millicores; 1000m equals one CPU core.
     cpu: 500m
+    # Set memory; Mi and Gi are binary mebibyte/gibibyte units.
     memory: 384Mi
+# Apply shared settings across the Helm chart's components.
 global:
+  # Set defaults for Envoy sidecars injected into application pods.
   proxy:
+    # Specify CPU/memory budgets here, or Kubernetes resource names inside an RBAC rule.
     resources:
+      # Reserve these resources for scheduling on the existing small worker nodes.
       requests:
+        # Set CPU in cores or millicores; 1000m equals one CPU core.
         cpu: 10m
+        # Set memory; Mi and Gi are binary mebibyte/gibibyte units.
         memory: 48Mi
+      # Cap the container's resource use; exceeding memory limits can cause a restart.
       limits:
+        # Set CPU in cores or millicores; 1000m equals one CPU core.
         cpu: 200m
+        # Set memory; Mi and Gi are binary mebibyte/gibibyte units.
         memory: 128Mi
+# Set Istio mesh behavior shared by the application sidecars.
 meshConfig:
+  # Write Envoy access logs to standard output so Kubernetes and Alloy can collect them.
   accessLogFile: /dev/stdout

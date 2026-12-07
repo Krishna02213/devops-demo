@@ -1,1 +1,543 @@
-:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#192b40;background:#f3f6fb;font-size:16px}*{box-sizing:border-box}body{margin:0}header,main,footer{max-width:1120px;margin:auto}header{display:flex;justify-content:space-between;align-items:center;padding:28px 30px;border-bottom:1px solid #dce3ee}.brand{font-weight:750;font-size:1.15rem;color:#192b40;text-decoration:none}.brand span{background:#2458d3;color:white;border-radius:8px;padding:4px 9px;margin-right:7px}.local-label{font-size:.85rem;color:#48617f;background:#e5edf9;padding:6px 12px;border-radius:20px}main{padding:48px 30px 30px}.eyebrow{font-size:.8rem;letter-spacing:2px;font-weight:700;color:#2458d3}h1{font-size:clamp(2.4rem,5vw,3.5rem);line-height:1.1;letter-spacing:-2px;margin:14px 0 18px}.intro>p:last-child{color:#5a6b80;line-height:1.6;margin-bottom:32px}.layout{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}.card{background:white;border:1px solid #dce3ee;border-radius:16px;padding:28px;min-width:0;box-shadow:0 5px 20px #152a4d04}h2{font-size:1.25rem;margin:0;letter-spacing:-.4px}.hint{font-size:.9rem;color:#607087;line-height:1.6;margin:8px 0 24px}label{display:block;font-weight:600;font-size:.9rem;margin:18px 0 8px}label>span:not(.optional){color:#2458d3}.optional{font-weight:400;color:#6a798c;font-size:.85rem;margin-left:5px}input:not([type=file]),textarea{width:100%;padding:12px;border:1px solid #cbd5e3;border-radius:7px;font:inherit;background:#fcfdff;color:#192b40}textarea{resize:vertical;min-height:90px}input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #a4bfff;outline-offset:3px}.file-box{background:#f7f9fd;border:1px dashed #bccbe1;padding:16px;border-radius:8px}.file-box input{max-width:100%;font:inherit;font-size:.9rem}.file-box p{font-size:.8rem;color:#607087;margin-bottom:0}input::file-selector-button{border:1px solid #cbd5e3;border-radius:5px;background:white;padding:8px 10px;margin-right:10px;color:#244370;cursor:pointer}button{font:inherit;cursor:pointer}#save-button{background:#2458d3;color:white;border:0;width:100%;padding:13px;border-radius:7px;font-weight:650;margin-top:24px}#save-button:hover{background:#1948b8}button:disabled{opacity:.6;cursor:wait}#status{font-size:.9rem;line-height:1.5;margin-bottom:0;overflow-wrap:anywhere}#status:empty{display:none}#status[data-error=true]{color:#b32d30}#status[data-error=false]{color:#216442}.section-heading{display:flex;justify-content:space-between;align-items:center;gap:16px}.text-button{border:0;background:transparent;color:#2458d3;font-size:.9rem;padding:5px}.empty{padding:36px 16px;background:#f7f9fd;border-radius:8px;text-align:center;color:#607087;font-size:.95rem;line-height:1.7}.entry{border-top:1px solid #e3e9f2;padding:20px 0;overflow-wrap:anywhere}.entry:last-child{padding-bottom:0}.entry h3{font-size:1rem;margin:0 0 6px}.entry p{font-size:.9rem;color:#5a6b80;line-height:1.6;margin:5px 0;white-space:pre-wrap}.entry time{display:block;font-size:.8rem;color:#6a798c;margin:10px 0}.entry a{display:inline-block;color:#2458d3;font-size:.9rem;line-height:1.5;margin-top:6px;text-underline-offset:3px}.storage-note{color:#607087;font-size:.85rem;text-align:center;margin:26px 0 0}footer{padding:24px 30px;border-top:1px solid #dce3ee;color:#607087;font-size:.85rem;display:flex;justify-content:space-between;gap:16px}@media(max-width:720px){.layout{grid-template-columns:1fr}header{padding:22px 20px}main{padding:30px 20px}.card{padding:22px}footer{padding:22px 20px;flex-wrap:wrap}h1{letter-spacing:-1px}}
+/* Set shared typography, text colour and the page background. */
+:root {
+  /* Choose the font stack, preferring fonts already installed on the device. */
+  font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  /* Set the foreground/text colour. */
+  color: #192b40;
+  /* Set the background colour. */
+  background: #f3f6fb;
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: 16px;
+}
+
+/* Apply consistent size calculation to every element. */
+* {
+  /* Include padding and borders within the declared width and height. */
+  box-sizing: border-box;
+}
+
+/* Remove the browser's default outer page margin. */
+body {
+  /* Set outer spacing; auto centers a constrained-width block. */
+  margin: 0;
+}
+
+/* Constrain and center the three main page regions. */
+header,main,footer {
+  /* Limit width so content remains readable and fits its parent. */
+  max-width: 1120px;
+  /* Set outer spacing; auto centers a constrained-width block. */
+  margin: auto;
+}
+
+/* Lay out the brand and environment badge on one horizontal row. */
+header {
+  /* Choose the layout mode or hide the element when set to none. */
+  display: flex;
+  /* Distribute children along the flex container's main axis. */
+  justify-content: space-between;
+  /* Align children across the flex/grid container's other axis. */
+  align-items: center;
+  /* Add space inside the element's border. */
+  padding: 28px 30px;
+  /* Draw the bottom separator line. */
+  border-bottom: 1px solid #dce3ee;
+}
+
+/* Style the site's home link. */
+.brand {
+  /* Set how bold the text appears. */
+  font-weight: 750;
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: 1.15rem;
+  /* Set the foreground/text colour. */
+  color: #192b40;
+  /* Control link underlines or other text decorations. */
+  text-decoration: none;
+}
+
+/* Style the decorative icon beside the site name. */
+.brand span {
+  /* Set the background colour. */
+  background: #2458d3;
+  /* Set the foreground/text colour. */
+  color: white;
+  /* Round the element's corners. */
+  border-radius: 8px;
+  /* Add space inside the element's border. */
+  padding: 4px 9px;
+  /* Add space to the right of the element. */
+  margin-right: 7px;
+}
+
+/* Style the dev/prod and blue/green badge. */
+.local-label {
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: .85rem;
+  /* Set the foreground/text colour. */
+  color: #48617f;
+  /* Set the background colour. */
+  background: #e5edf9;
+  /* Add space inside the element's border. */
+  padding: 6px 12px;
+  /* Round the element's corners. */
+  border-radius: 20px;
+}
+
+/* Add breathing room around the primary content. */
+main {
+  /* Add space inside the element's border. */
+  padding: 48px 30px 30px;
+}
+
+/* Style the small uppercase introduction label. */
+.eyebrow {
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: .8rem;
+  /* Adjust spacing between text characters. */
+  letter-spacing: 2px;
+  /* Set how bold the text appears. */
+  font-weight: 700;
+  /* Set the foreground/text colour. */
+  color: #2458d3;
+}
+
+/* Make the main heading adapt to screen width. */
+h1 {
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: clamp(2.4rem,5vw,3.5rem);
+  /* Set the vertical spacing between lines of text. */
+  line-height: 1.1;
+  /* Adjust spacing between text characters. */
+  letter-spacing: -2px;
+  /* Set outer spacing; auto centers a constrained-width block. */
+  margin: 14px 0 18px;
+}
+
+/* Style the introduction description without changing the eyebrow. */
+.intro>p:last-child {
+  /* Set the foreground/text colour. */
+  color: #5a6b80;
+  /* Set the vertical spacing between lines of text. */
+  line-height: 1.6;
+  /* Set space below the element. */
+  margin-bottom: 32px;
+}
+
+/* Put form and saved entries side by side on wider screens. */
+.layout {
+  /* Choose the layout mode or hide the element when set to none. */
+  display: grid;
+  /* Define the grid columns; 1fr gives each column an equal share. */
+  grid-template-columns: 1fr 1fr;
+  /* Separate adjacent flex/grid items without extra outside spacing. */
+  gap: 24px;
+  /* Align children across the flex/grid container's other axis. */
+  align-items: start;
+}
+
+/* Style the shared white form and saved-entry panels. */
+.card {
+  /* Set the background colour. */
+  background: white;
+  /* Set border thickness, style and colour. */
+  border: 1px solid #dce3ee;
+  /* Round the element's corners. */
+  border-radius: 16px;
+  /* Add space inside the element's border. */
+  padding: 28px;
+  /* Allow content to shrink within its grid column. */
+  min-width: 0;
+  /* Add a subtle shadow around the card. */
+  box-shadow: 0 5px 20px #152a4d04;
+}
+
+/* Style card headings. */
+h2 {
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: 1.25rem;
+  /* Set outer spacing; auto centers a constrained-width block. */
+  margin: 0;
+  /* Adjust spacing between text characters. */
+  letter-spacing: -.4px;
+}
+
+/* Style short help text beneath headings. */
+.hint {
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: .9rem;
+  /* Set the foreground/text colour. */
+  color: #607087;
+  /* Set the vertical spacing between lines of text. */
+  line-height: 1.6;
+  /* Set outer spacing; auto centers a constrained-width block. */
+  margin: 8px 0 24px;
+}
+
+/* Give each form field a clear, separated label. */
+label {
+  /* Choose the layout mode or hide the element when set to none. */
+  display: block;
+  /* Set how bold the text appears. */
+  font-weight: 600;
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: .9rem;
+  /* Set outer spacing; auto centers a constrained-width block. */
+  margin: 18px 0 8px;
+}
+
+/* Colour the required-field marker. */
+label>span:not(.optional) {
+  /* Set the foreground/text colour. */
+  color: #2458d3;
+}
+
+/* Make optional-field hints quieter than labels. */
+.optional {
+  /* Set how bold the text appears. */
+  font-weight: 400;
+  /* Set the foreground/text colour. */
+  color: #6a798c;
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: .85rem;
+  /* Add space to the left of the element. */
+  margin-left: 5px;
+}
+
+/* Style text inputs and textarea without applying this box styling to the file picker. */
+input:not([type=file]),textarea {
+  /* Set the element width; 100% fills its parent's content width. */
+  width: 100%;
+  /* Add space inside the element's border. */
+  padding: 12px;
+  /* Set border thickness, style and colour. */
+  border: 1px solid #cbd5e3;
+  /* Round the element's corners. */
+  border-radius: 7px;
+  /* Inherit typography from the parent or set shorthand font properties. */
+  font: inherit;
+  /* Set the background colour. */
+  background: #fcfdff;
+  /* Set the foreground/text colour. */
+  color: #192b40;
+}
+
+/* Style the longer details text area. */
+textarea {
+  /* Let the visitor resize this control vertically only. */
+  resize: vertical;
+  /* Keep the element from becoming shorter than this size. */
+  min-height: 90px;
+}
+
+/* Make keyboard focus visible on all interactive controls. */
+input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible {
+  /* Draw a visible keyboard-focus indicator outside the normal border. */
+  outline: 3px solid #a4bfff;
+  /* Leave a small gap between the focus outline and the element. */
+  outline-offset: 3px;
+}
+
+/* Visually group the PDF picker and size hint. */
+.file-box {
+  /* Set the background colour. */
+  background: #f7f9fd;
+  /* Set border thickness, style and colour. */
+  border: 1px dashed #bccbe1;
+  /* Add space inside the element's border. */
+  padding: 16px;
+  /* Round the element's corners. */
+  border-radius: 8px;
+}
+
+/* Keep the file control within its card. */
+.file-box input {
+  /* Limit width so content remains readable and fits its parent. */
+  max-width: 100%;
+  /* Inherit typography from the parent or set shorthand font properties. */
+  font: inherit;
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: .9rem;
+}
+
+/* Style PDF format and size help. */
+.file-box p {
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: .8rem;
+  /* Set the foreground/text colour. */
+  color: #607087;
+  /* Set space below the element. */
+  margin-bottom: 0;
+}
+
+/* Style the browser's file-picker button. */
+input::file-selector-button {
+  /* Set border thickness, style and colour. */
+  border: 1px solid #cbd5e3;
+  /* Round the element's corners. */
+  border-radius: 5px;
+  /* Set the background colour. */
+  background: white;
+  /* Add space inside the element's border. */
+  padding: 8px 10px;
+  /* Add space to the right of the element. */
+  margin-right: 10px;
+  /* Set the foreground/text colour. */
+  color: #244370;
+  /* Choose the mouse pointer that communicates clickability or a pending operation. */
+  cursor: pointer;
+}
+
+/* Use consistent typography and an interactive cursor for buttons. */
+button {
+  /* Inherit typography from the parent or set shorthand font properties. */
+  font: inherit;
+  /* Choose the mouse pointer that communicates clickability or a pending operation. */
+  cursor: pointer;
+}
+
+/* Make the primary submit button prominent and full width. */
+#save-button {
+  /* Set the background colour. */
+  background: #2458d3;
+  /* Set the foreground/text colour. */
+  color: white;
+  /* Set border thickness, style and colour. */
+  border: 0;
+  /* Set the element width; 100% fills its parent's content width. */
+  width: 100%;
+  /* Add space inside the element's border. */
+  padding: 13px;
+  /* Round the element's corners. */
+  border-radius: 7px;
+  /* Set how bold the text appears. */
+  font-weight: 650;
+  /* Set space above the element. */
+  margin-top: 24px;
+}
+
+/* Darken the Save button when hovered. */
+#save-button:hover {
+  /* Set the background colour. */
+  background: #1948b8;
+}
+
+/* Indicate that a request is running and controls are temporarily disabled. */
+button:disabled {
+  /* Make disabled controls appear less prominent. */
+  opacity: .6;
+  /* Choose the mouse pointer that communicates clickability or a pending operation. */
+  cursor: wait;
+}
+
+/* Style save progress/errors and allow long messages to wrap. */
+#status {
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: .9rem;
+  /* Set the vertical spacing between lines of text. */
+  line-height: 1.5;
+  /* Set space below the element. */
+  margin-bottom: 0;
+  /* Allow long filenames or messages to wrap instead of overflowing the card. */
+  overflow-wrap: anywhere;
+}
+
+/* Hide the status paragraph when it contains no message. */
+#status:empty {
+  /* Choose the layout mode or hide the element when set to none. */
+  display: none;
+}
+
+/* Use the error colour selected by message() in app.js. */
+#status[data-error=true] {
+  /* Set the foreground/text colour. */
+  color: #b32d30;
+}
+
+/* Use the success colour selected by message() in app.js. */
+#status[data-error=false] {
+  /* Set the foreground/text colour. */
+  color: #216442;
+}
+
+/* Place the Saved entries heading and Refresh button on one row. */
+.section-heading {
+  /* Choose the layout mode or hide the element when set to none. */
+  display: flex;
+  /* Distribute children along the flex container's main axis. */
+  justify-content: space-between;
+  /* Align children across the flex/grid container's other axis. */
+  align-items: center;
+  /* Separate adjacent flex/grid items without extra outside spacing. */
+  gap: 16px;
+}
+
+/* Make Refresh look like a lightweight text action. */
+.text-button {
+  /* Set border thickness, style and colour. */
+  border: 0;
+  /* Set the background colour. */
+  background: transparent;
+  /* Set the foreground/text colour. */
+  color: #2458d3;
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: .9rem;
+  /* Add space inside the element's border. */
+  padding: 5px;
+}
+
+/* Style the no-entries, loading and request-failure messages. */
+.empty {
+  /* Add space inside the element's border. */
+  padding: 36px 16px;
+  /* Set the background colour. */
+  background: #f7f9fd;
+  /* Round the element's corners. */
+  border-radius: 8px;
+  /* Align inline text within its available width. */
+  text-align: center;
+  /* Set the foreground/text colour. */
+  color: #607087;
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: .95rem;
+  /* Set the vertical spacing between lines of text. */
+  line-height: 1.7;
+}
+
+/* Separate each saved entry and wrap long content. */
+.entry {
+  /* Draw a separator above each saved entry. */
+  border-top: 1px solid #e3e9f2;
+  /* Add space inside the element's border. */
+  padding: 20px 0;
+  /* Allow long filenames or messages to wrap instead of overflowing the card. */
+  overflow-wrap: anywhere;
+}
+
+/* Avoid extra bottom space after the last saved entry. */
+.entry:last-child {
+  /* Override bottom inner spacing for this specific selector. */
+  padding-bottom: 0;
+}
+
+/* Style the saved name. */
+.entry h3 {
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: 1rem;
+  /* Set outer spacing; auto centers a constrained-width block. */
+  margin: 0 0 6px;
+}
+
+/* Style saved email/note text and preserve note line breaks. */
+.entry p {
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: .9rem;
+  /* Set the foreground/text colour. */
+  color: #5a6b80;
+  /* Set the vertical spacing between lines of text. */
+  line-height: 1.6;
+  /* Set outer spacing; auto centers a constrained-width block. */
+  margin: 5px 0;
+  /* Preserve note line breaks while still allowing text to wrap. */
+  white-space: pre-wrap;
+}
+
+/* Show the saved timestamp as secondary text. */
+.entry time {
+  /* Choose the layout mode or hide the element when set to none. */
+  display: block;
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: .8rem;
+  /* Set the foreground/text colour. */
+  color: #6a798c;
+  /* Set outer spacing; auto centers a constrained-width block. */
+  margin: 10px 0;
+}
+
+/* Style the PDF download link. */
+.entry a {
+  /* Choose the layout mode or hide the element when set to none. */
+  display: inline-block;
+  /* Set the foreground/text colour. */
+  color: #2458d3;
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: .9rem;
+  /* Set the vertical spacing between lines of text. */
+  line-height: 1.5;
+  /* Set space above the element. */
+  margin-top: 6px;
+  /* Separate link underlines from the text for readability. */
+  text-underline-offset: 3px;
+}
+
+/* Style the storage-mode explanation beneath the cards. */
+.storage-note {
+  /* Set the foreground/text colour. */
+  color: #607087;
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: .85rem;
+  /* Align inline text within its available width. */
+  text-align: center;
+  /* Set outer spacing; auto centers a constrained-width block. */
+  margin: 26px 0 0;
+}
+
+/* Separate and arrange the footer content. */
+footer {
+  /* Add space inside the element's border. */
+  padding: 24px 30px;
+  /* Draw a separator above each saved entry. */
+  border-top: 1px solid #dce3ee;
+  /* Set the foreground/text colour. */
+  color: #607087;
+  /* Set the text size; rem scales with the root font and clamp() adapts within limits. */
+  font-size: .85rem;
+  /* Choose the layout mode or hide the element when set to none. */
+  display: flex;
+  /* Distribute children along the flex container's main axis. */
+  justify-content: space-between;
+  /* Separate adjacent flex/grid items without extra outside spacing. */
+  gap: 16px;
+}
+
+/* On screens at most 720px wide, stack the cards and reduce spacing. */
+@media (max-width: 720px) {
+  /* Put form and saved entries side by side on wider screens. */
+  .layout {
+    /* Define the grid columns; 1fr gives each column an equal share. */
+    grid-template-columns: 1fr;
+  }
+
+  /* Lay out the brand and environment badge on one horizontal row. */
+  header {
+    /* Add space inside the element's border. */
+    padding: 22px 20px;
+  }
+
+  /* Add breathing room around the primary content. */
+  main {
+    /* Add space inside the element's border. */
+    padding: 30px 20px;
+  }
+
+  /* Style the shared white form and saved-entry panels. */
+  .card {
+    /* Add space inside the element's border. */
+    padding: 22px;
+  }
+
+  /* Separate and arrange the footer content. */
+  footer {
+    /* Add space inside the element's border. */
+    padding: 22px 20px;
+    /* Allow footer items to continue onto another row on narrow screens. */
+    flex-wrap: wrap;
+  }
+
+  /* Make the main heading adapt to screen width. */
+  h1 {
+    /* Adjust spacing between text characters. */
+    letter-spacing: -1px;
+  }
+
+}

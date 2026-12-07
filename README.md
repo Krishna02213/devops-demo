@@ -3,6 +3,10 @@
 A simple website with a details form and PDF upload, built to learn Docker, EKS,
 Helm, GitHub Actions, IAM roles, ingress, Istio and blue-green deployments.
 
+Start with the [commented-code reading guide](docs/code-reading-guide.md) to
+follow every project file. JSON policies/dashboard files have a separate
+[line-by-line explanation](docs/json-line-by-line.md), because JSON does not allow comments.
+
 ## Local start
 
 ```bash
@@ -32,3 +36,6 @@ PDFs in EKS are stored in a private S3 bucket using Terraform-managed IAM roles
 and Helm service accounts. See [S3 upload lab](docs/s3-uploads.md). Name/email/note
 metadata is still temporary per slot. This is an HTTP demo without authentication;
 use test data only.
+
+Application and Istio logs flow through Alloy into Loki and a provisioned
+Grafana dashboard. See [application logs and S3 verification](docs/application-logs.md).

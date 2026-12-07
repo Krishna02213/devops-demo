@@ -1,32 +1,64 @@
+# Select the API/schema version that understands this document.
 apiVersion: rbac.authorization.k8s.io/v1
+# Declare the resource type to create or configure.
 kind: Role
+# Identify the resource and attach labels or annotations.
 metadata:
+  # Set this object's name; references elsewhere must use the same name.
   name: helm-deployer
+  # Scope this object to the named Kubernetes environment.
   namespace: prod
+# List the permissions, Ingress routes or component rules belonging to this configuration.
 rules:
+  # Choose the Kubernetes API group; an empty string means the core API.
   - apiGroups: [""]
+    # Specify CPU/memory budgets here, or Kubernetes resource names inside an RBAC rule.
     resources: ["services", "secrets", "serviceaccounts"]
+    # Allow only the listed API operations, such as get/read or create/update/delete.
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Choose the Kubernetes API group; an empty string means the core API.
   - apiGroups: [""]
+    # Specify CPU/memory budgets here, or Kubernetes resource names inside an RBAC rule.
     resources: ["pods", "events"]
+    # Allow only the listed API operations, such as get/read or create/update/delete.
     verbs: ["get", "list", "watch"]
+  # Choose the Kubernetes API group; an empty string means the core API.
   - apiGroups: ["apps"]
+    # Specify CPU/memory budgets here, or Kubernetes resource names inside an RBAC rule.
     resources: ["deployments"]
+    # Allow only the listed API operations, such as get/read or create/update/delete.
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  # Choose the Kubernetes API group; an empty string means the core API.
   - apiGroups: ["apps"]
+    # Specify CPU/memory budgets here, or Kubernetes resource names inside an RBAC rule.
     resources: ["replicasets"]
+    # Allow only the listed API operations, such as get/read or create/update/delete.
     verbs: ["get", "list", "watch"]
+# Start another Kubernetes resource in the same YAML file.
 ---
+# Select the API/schema version that understands this document.
 apiVersion: rbac.authorization.k8s.io/v1
+# Declare the resource type to create or configure.
 kind: RoleBinding
+# Identify the resource and attach labels or annotations.
 metadata:
+  # Set this object's name; references elsewhere must use the same name.
   name: helm-deployer
+  # Scope this object to the named Kubernetes environment.
   namespace: prod
+# Identify the users/groups/service accounts receiving this RoleBinding.
 subjects:
+  # Declare the resource type to create or configure.
   - kind: Group
+    # Set this object's name; references elsewhere must use the same name.
     name: devops-demo-deployers
+    # Identify the RBAC API group for the referenced Role or Group.
     apiGroup: rbac.authorization.k8s.io
+# Bind the subject to this Role's existing permissions.
 roleRef:
+  # Declare the resource type to create or configure.
   kind: Role
+  # Set this object's name; references elsewhere must use the same name.
   name: helm-deployer
+  # Identify the RBAC API group for the referenced Role or Group.
   apiGroup: rbac.authorization.k8s.io

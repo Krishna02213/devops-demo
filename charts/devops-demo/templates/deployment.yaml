@@ -1,83 +1,166 @@
+{{/* Save the root chart context before range changes dot to the current colour. */}}
 {{- $root := . -}}
+{{/* Render one Deployment for blue and another for green using the same template. */}}
 {{- range $slot := list "blue" "green" }}
+# Start another Kubernetes resource in the same YAML file.
 ---
+# Select the API/schema version that understands this document.
 apiVersion: apps/v1
+# Declare the resource type to create or configure.
 kind: Deployment
+# Identify the resource and attach labels or annotations.
 metadata:
+  # Set this object's name; references elsewhere must use the same name.
   name: {{ $root.Release.Name }}-{{ $slot }}
+  # Attach searchable labels used for discovery and Service selection.
   labels:
+    # Label this resource with the Helm release/application name.
     app: {{ $root.Release.Name }}
+    # Choose or identify the blue/green application colour.
     slot: {{ $slot }}
+# Describe the desired Kubernetes resource configuration.
 spec:
+  # Set the number of pods for this workload; zero disables this component's replicas.
   replicas: {{ $root.Values.replicaCount }}
+  # Choose how pods within one deployment/slot are replaced.
   strategy:
+    # Replace pods within one colour; live traffic is protected by deploying the other colour first.
     type: Recreate
+  # Choose the labels that connect this resource to the correct pods.
   selector:
+    # Require matching labels so one Deployment owns only its intended pods.
     matchLabels:
+      # Label this resource with the Helm release/application name.
       app: {{ $root.Release.Name }}
+      # Choose or identify the blue/green application colour.
       slot: {{ $slot }}
+  # Define the pod specification and metadata created by the Deployment.
   template:
+    # Identify the resource and attach labels or annotations.
     metadata:
+      # Attach searchable labels used for discovery and Service selection.
       labels:
+        # Label this resource with the Helm release/application name.
         app: {{ $root.Release.Name }}
+        # Choose or identify the blue/green application colour.
         slot: {{ $slot }}
+      # Attach controller-specific settings that are not pod selectors.
       annotations:
+        # Reserve this CPU amount for each injected Envoy sidecar.
         sidecar.istio.io/proxyCPU: "10m"
+        # Cap CPU usage for each Envoy sidecar.
         sidecar.istio.io/proxyCPULimit: "200m"
+        # Reserve this amount of memory for each Envoy sidecar.
         sidecar.istio.io/proxyMemory: "48Mi"
+        # Cap memory usage for each Envoy sidecar.
         sidecar.istio.io/proxyMemoryLimit: "128Mi"
+    # Describe the desired Kubernetes resource configuration.
     spec:
+      {{/* Only add S3 identity/settings when this environment enables S3 storage. */}}
       {{- if $root.Values.s3.enabled }}
+      # Run application pods with the identity whose IAM trust permits S3 access.
       serviceAccountName: {{ $root.Values.s3.serviceAccountName }}
+      {{/* Finish this conditional or loop in the Helm template; this directive is not sent to Kubernetes. */}}
       {{- end }}
+      # Configure the pod's filesystem ownership/security settings.
       securityContext:
+        # Give the non-root application group access to its mounted temporary data volume.
         fsGroup: 10001
+      # Define the application containers inside this pod.
       containers:
+        # Set this object's name; references elsewhere must use the same name.
         - name: website
+          # Choose the Docker image to run.
           image: "{{ $root.Values.image.repository }}:{{ index $root.Values.blueGreen.images $slot }}"
+          # Reuse a locally cached image when the tag is already present, as configured.
           imagePullPolicy: {{ $root.Values.image.pullPolicy }}
+          # Specify CPU/memory budgets here, or Kubernetes resource names inside an RBAC rule.
           resources:
+            # Reserve these resources for scheduling on the existing small worker nodes.
             requests:
+              # Set CPU in cores or millicores; 1000m equals one CPU core.
               cpu: 20m
+              # Set memory; Mi and Gi are binary mebibyte/gibibyte units.
               memory: 32Mi
+            # Cap the container's resource use; exceeding memory limits can cause a restart.
             limits:
+              # Set CPU in cores or millicores; 1000m equals one CPU core.
               cpu: 250m
+              # Set memory; Mi and Gi are binary mebibyte/gibibyte units.
               memory: 128Mi
+          # List the container or Service ports exposed by this component.
           ports:
+            # Set this object's name; references elsewhere must use the same name.
             - name: http
+              # Document the port where the Python server listens inside the container.
               containerPort: {{ $root.Values.containerPort }}
+          # Pass runtime environment variables to the container/process.
           env:
+            # Bind the Python process to all pod interfaces so the Service can reach it.
             - name: HOST
+              # Supply the value associated with the preceding environment-variable name.
               value: "0.0.0.0"
+            # Keep SQLite metadata in the writable pod-local data volume.
             - name: APP_DB_PATH
+              # Supply the value associated with the preceding environment-variable name.
               value: /app/data/app.sqlite3
+            # Expose the namespace as the application environment.
             - name: APP_ENV
+              # Supply the value associated with the preceding environment-variable name.
               value: {{ $root.Release.Namespace | quote }}
+            # Expose the current blue/green colour to the website and rollout checks.
             - name: APP_SLOT
+              # Supply the value associated with the preceding environment-variable name.
               value: {{ $slot | quote }}
+            # Expose this colour's Docker image tag for exact version checks.
             - name: APP_VERSION
+              # Supply the value associated with the preceding environment-variable name.
               value: {{ index $root.Values.blueGreen.images $slot | quote }}
+            {{/* Only add S3 identity/settings when this environment enables S3 storage. */}}
             {{- if $root.Values.s3.enabled }}
+            # Enable the S3 adapter and select its private bucket.
             - name: S3_BUCKET
+              # Supply the value associated with the preceding environment-variable name.
               value: {{ required "s3.bucket is required" $root.Values.s3.bucket | quote }}
+            # Limit application keys to dev/pdfs or prod/pdfs.
             - name: S3_PREFIX
+              # Supply the value associated with the preceding environment-variable name.
               value: {{ required "s3.prefix is required" $root.Values.s3.prefix | quote }}
+            # Use the Mumbai AWS SDK region.
             - name: AWS_REGION
+              # Supply the value associated with the preceding environment-variable name.
               value: {{ $root.Values.s3.region | quote }}
+            # Use regional STS endpoints when exchanging the IRSA web identity token.
             - name: AWS_STS_REGIONAL_ENDPOINTS
+              # Supply the value associated with the preceding environment-variable name.
               value: regional
+            # Prevent falling back to the worker node's EC2 metadata credentials.
             - name: AWS_EC2_METADATA_DISABLED
+              # Supply the value associated with the preceding environment-variable name.
               value: "true"
+            {{/* Finish this conditional or loop in the Helm template; this directive is not sent to Kubernetes. */}}
             {{- end }}
+          # Decide when the application pod is ready to receive Service traffic.
           readinessProbe:
+            # Check readiness by sending an HTTP GET to the configured path and port.
             httpGet:
+              # Choose the HTTP path for this route or health probe.
               path: /healthz
+              # Set this listener, Service or destination port.
               port: http
+            # Wait this many seconds after startup before the first readiness probe.
             initialDelaySeconds: 3
+          # Mount pod volumes at paths used by the application.
           volumeMounts:
+            # Set this object's name; references elsewhere must use the same name.
             - name: data
+              # Expose the volume at this path inside the container.
               mountPath: /app/data
+      # Declare the pod's storage volumes.
       volumes:
+        # Set this object's name; references elsewhere must use the same name.
         - name: data
+          # Use temporary pod-local storage; replacing the pod loses this data.
           emptyDir: {}
+{{/* Finish this conditional or loop in the Helm template; this directive is not sent to Kubernetes. */}}
 {{- end }}

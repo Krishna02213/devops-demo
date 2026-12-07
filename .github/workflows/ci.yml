@@ -1,168 +1,314 @@
+# Give this workflow/job/step a readable name in GitHub Actions.
 name: Build and validate Helm chart
 
+# Declare the GitHub events that start this workflow.
 on:
+  # Run on pushes, including commits created by merging a pull request.
   push:
+    # Limit this event to develop and main; PR filtering uses the target branch.
     branches: [develop, main]
+  # Validate pull requests before they merge; deployment jobs separately require a push event.
   pull_request:
+    # Limit this event to develop and main; PR filtering uses the target branch.
     branches: [develop, main]
 
+# Set the GitHub token permissions available in this workflow or job.
 permissions:
+  # Allow repository checkout without granting repository write access.
   contents: read
 
+# Define the separate runners and their dependencies.
 jobs:
+  # Check Helm rendering, application tests and Docker build before using AWS.
   validate:
+    # Use a fresh GitHub-hosted Ubuntu runner for this job.
     runs-on: ubuntu-latest
+    # Execute these steps in order within this job.
     steps:
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Checkout code
+        # Run the named reusable GitHub Action at its pinned version.
         uses: actions/checkout@v7
 
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Install Helm
+        # Run the named reusable GitHub Action at its pinned version.
         uses: azure/setup-helm@v5.1.0
+        # Pass configuration inputs to this reusable Action.
         with:
+          # Install this exact CLI version for repeatable pipeline behavior.
           version: v4.3.2
 
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Select environment
+        # Make these values available as environment variables to this step/job.
         env:
+          # Use the PR target branch during PR validation, otherwise the branch receiving the push.
           TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
+        # Execute the command or indented shell script below on the runner.
         run: |
+          # Choose production values for main and development values for the other permitted branch.
           if [ "$TARGET_BRANCH" = "main" ]; then
+            # Append the selected namespace to GITHUB_ENV so later steps receive it.
             echo "NAMESPACE=prod" >> "$GITHUB_ENV"
+          # Handle the develop environment when the branch is not main.
           else
+            # Append the selected namespace to GITHUB_ENV so later steps receive it.
             echo "NAMESPACE=dev" >> "$GITHUB_ENV"
+          # Finish the shell branch selection.
           fi
 
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Validate Helm chart
+        # Execute the command or indented shell script below on the runner.
         run: |
+          # Validate the chart using the environment values file provided on the next line.
           helm lint charts/devops-demo \
             -f "charts/devops-demo/$NAMESPACE.yaml"
 
+          # Render manifests for this namespace and values file without deploying them; discard the
+          # output after validation.
           helm template devops-demo charts/devops-demo \
             --namespace "$NAMESPACE" \
             -f "charts/devops-demo/$NAMESPACE.yaml" > /dev/null
 
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Install application dependencies
+        # Execute the command or indented shell script below on the runner.
         run: python3 -m pip install -r requirements.txt
 
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Test rollout safety
+        # Execute the command or indented shell script below on the runner.
         run: python3 -m unittest discover -s tests
 
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Build Docker image
+        # Execute the command or indented shell script below on the runner.
         run: docker build -t devops-demo:ci .
 
+  # Verify GitHub can assume its AWS IAM role with a short-lived OIDC token.
   aws-auth:
+    # Give this workflow/job/step a readable name in GitHub Actions.
     name: Verify AWS role authentication
+    # Wait for these earlier jobs to succeed before starting this one.
     needs: validate
+    # Only perform AWS authentication, image pushing or deployment for push events, not pull requests.
     if: github.event_name == 'push'
+    # Use a fresh GitHub-hosted Ubuntu runner for this job.
     runs-on: ubuntu-latest
+    # Set the GitHub token permissions available in this workflow or job.
     permissions:
+      # Let this job request a GitHub OIDC token; AWS trust still limits which branches may assume the
+      # role.
       id-token: write
+    # Execute these steps in order within this job.
     steps:
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Authenticate using GitHub OIDC
+        # Run the named reusable GitHub Action at its pinned version.
         uses: aws-actions/configure-aws-credentials@v6.3.2
+        # Pass configuration inputs to this reusable Action.
         with:
+          # Assume the existing GitHub Actions IAM role; no long-lived IAM-user key is stored in this
+          # workflow.
           role-to-assume: arn:aws:iam::946935221576:role/devops-demo-github-actions-role
+          # Use AWS services in ap-south-1 (Mumbai).
           aws-region: ap-south-1
 
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Verify AWS identity
+        # Execute the command or indented shell script below on the runner.
         run: aws sts get-caller-identity
 
+  # Build an ARM-compatible image and publish it to the existing ECR repository.
   push-image:
+    # Give this workflow/job/step a readable name in GitHub Actions.
     name: Push image to ECR
+    # Wait for these earlier jobs to succeed before starting this one.
     needs: [validate, aws-auth]
+    # Only perform AWS authentication, image pushing or deployment for push events, not pull requests.
     if: github.event_name == 'push'
+    # Use a fresh GitHub-hosted Ubuntu runner for this job.
     runs-on: ubuntu-latest
+    # Set the GitHub token permissions available in this workflow or job.
     permissions:
+      # Allow repository checkout without granting repository write access.
       contents: read
+      # Let this job request a GitHub OIDC token; AWS trust still limits which branches may assume the
+      # role.
       id-token: write
+    # Make these values available as environment variables to this step/job.
     env:
+      # Tell the AWS CLI which regional ECR endpoint to use.
       AWS_REGION: ap-south-1
+      # Use the account-specific ECR registry in Mumbai.
       ECR_REGISTRY: 946935221576.dkr.ecr.ap-south-1.amazonaws.com
+      # Combine commit SHA, run ID and attempt so image tags are traceable and unique per workflow
+      # attempt.
       IMAGE_TAG: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+    # Execute these steps in order within this job.
     steps:
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Checkout code
+        # Run the named reusable GitHub Action at its pinned version.
         uses: actions/checkout@v7
 
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Authenticate using GitHub OIDC
+        # Run the named reusable GitHub Action at its pinned version.
         uses: aws-actions/configure-aws-credentials@v6.3.2
+        # Pass configuration inputs to this reusable Action.
         with:
+          # Assume the existing GitHub Actions IAM role; no long-lived IAM-user key is stored in this
+          # workflow.
           role-to-assume: arn:aws:iam::946935221576:role/devops-demo-github-actions-role
+          # Use AWS services in ap-south-1 (Mumbai).
           aws-region: ap-south-1
 
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Enable ARM builds
+        # Run the named reusable GitHub Action at its pinned version.
         uses: docker/setup-qemu-action@v4
+        # Pass configuration inputs to this reusable Action.
         with:
+          # Enable ARM64 emulation on the Ubuntu runner because EKS uses ARM-based t4g workers.
           platforms: arm64
 
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Sign Docker into ECR
+        # Execute the command or indented shell script below on the runner.
         run: |
+          # Obtain a short-lived registry password from the assumed IAM role and pipe it directly to
+          # Docker.
           aws ecr get-login-password --region "$AWS_REGION" |
+            # Sign in to ECR without placing the password in command-line arguments or a source file.
             docker login --username AWS --password-stdin "$ECR_REGISTRY"
 
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Build and push image
+        # Execute the command or indented shell script below on the runner.
         run: |
+          # Build the full registry/repository:tag image name for this workflow attempt.
           IMAGE_URI="$ECR_REGISTRY/devops-demo:$IMAGE_TAG"
+          # Build linux/arm64 so the image can run on the ARM EKS worker nodes.
           docker build --platform linux/arm64 -t "$IMAGE_URI" .
+          # Publish the tagged image to ECR so Kubernetes can pull it during rollout.
           docker push "$IMAGE_URI"
 
+  # Deploy the pushed image with environment-specific Helm values and blue-green checks.
   deploy:
+    # Give this workflow/job/step a readable name in GitHub Actions.
     name: Deploy with Helm
+    # Stop a stuck deployment job after this many minutes.
     timeout-minutes: 15
+    # Wait for these earlier jobs to succeed before starting this one.
     needs: push-image
+    # Only perform AWS authentication, image pushing or deployment for push events, not pull requests.
     if: github.event_name == 'push'
+    # Use a fresh GitHub-hosted Ubuntu runner for this job.
     runs-on: ubuntu-latest
+    # Serialize deployment jobs for the same branch/environment.
     concurrency:
+      # Keep main/prod and develop/dev in separate deployment queues.
       group: deploy-${{ github.ref_name }}
+      # Let the active rollout finish instead of canceling it midway through a traffic switch.
       cancel-in-progress: false
+    # Set the GitHub token permissions available in this workflow or job.
     permissions:
+      # Allow repository checkout without granting repository write access.
       contents: read
+      # Let this job request a GitHub OIDC token; AWS trust still limits which branches may assume the
+      # role.
       id-token: write
+    # Make these values available as environment variables to this step/job.
     env:
+      # Combine commit SHA, run ID and attempt so image tags are traceable and unique per workflow
+      # attempt.
       IMAGE_TAG: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+    # Execute these steps in order within this job.
     steps:
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Checkout code
+        # Run the named reusable GitHub Action at its pinned version.
         uses: actions/checkout@v7
 
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Install Helm
+        # Run the named reusable GitHub Action at its pinned version.
         uses: azure/setup-helm@v5.1.0
+        # Pass configuration inputs to this reusable Action.
         with:
+          # Install this exact CLI version for repeatable pipeline behavior.
           version: v4.3.2
 
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Install kubectl
+        # Run the named reusable GitHub Action at its pinned version.
         uses: azure/setup-kubectl@v5.2.0
+        # Pass configuration inputs to this reusable Action.
         with:
+          # Install this exact CLI version for repeatable pipeline behavior.
           version: v1.36.1
 
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Authenticate using GitHub OIDC
+        # Run the named reusable GitHub Action at its pinned version.
         uses: aws-actions/configure-aws-credentials@v6.3.2
+        # Pass configuration inputs to this reusable Action.
         with:
+          # Assume the existing GitHub Actions IAM role; no long-lived IAM-user key is stored in this
+          # workflow.
           role-to-assume: arn:aws:iam::946935221576:role/devops-demo-github-actions-role
+          # Use AWS services in ap-south-1 (Mumbai).
           aws-region: ap-south-1
 
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Connect to EKS
+        # Execute the command or indented shell script below on the runner.
         run: |
+          # Configure kubectl for devops-demo in Mumbai using the assumed IAM role's authentication.
           aws eks update-kubeconfig \
             --name devops-demo \
             --region ap-south-1
 
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Select environment
+        # Execute the command or indented shell script below on the runner.
         run: |
+          # Map a main push to prod; a develop push maps to dev.
           if [ "$GITHUB_REF_NAME" = "main" ]; then
+            # Append the selected namespace to GITHUB_ENV so later steps receive it.
             echo "NAMESPACE=prod" >> "$GITHUB_ENV"
+          # Handle the develop environment when the branch is not main.
           else
+            # Append the selected namespace to GITHUB_ENV so later steps receive it.
             echo "NAMESPACE=dev" >> "$GITHUB_ENV"
+          # Finish the shell branch selection.
           fi
 
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Stage, test, and promote blue-green release
+        # Make these values available as environment variables to this step/job.
         env:
+          # Read the existing shared ALB URL from a GitHub repository variable, not a password/secret.
           PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
+        # Execute the command or indented shell script below on the runner.
         run: |
+          # Fail early if the GitHub repository variable for the public ALB URL is missing.
           test -n "$PUBLIC_BASE_URL"
+          # Stage the inactive colour, check its preview URL and S3 access, then promote and verify live
+          # traffic.
           python3 scripts/deploy.py \
             --namespace "$NAMESPACE" \
             --image-tag "$IMAGE_TAG" \
             --base-url "$PUBLIC_BASE_URL"
 
+      # Give this workflow/job/step a readable name in GitHub Actions.
       - name: Verify deployment
+        # Execute the command or indented shell script below on the runner.
         run: |
+          # Print the resulting application workload and Service status in the selected namespace.
           kubectl get deployments,pods,services --namespace "$NAMESPACE"
+          # Print the Helm release status for the namespace that was just deployed.
           helm status devops-demo --namespace "$NAMESPACE"

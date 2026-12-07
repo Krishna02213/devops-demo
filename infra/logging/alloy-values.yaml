@@ -1,0 +1,128 @@
+# Four application pods only: Kubernetes API collection needs no host mounts.
+# Choose how Alloy itself is run in Kubernetes.
+controller:
+  # Run one Alloy Deployment rather than a privileged agent on every node.
+  type: deployment
+  # Set the number of pods for this workload; zero disables this component's replicas.
+  replicas: 1
+# Configure the optional sidecar that reloads Alloy configuration.
+configReloader:
+  # Enable or disable this parent component/feature according to this value.
+  enabled: false
+# Control Kubernetes API permissions created by this chart.
+rbac:
+  # Limit Alloy pod/log discovery and Roles to dev and prod.
+  namespaces: [dev, prod]
+  # List the permissions, Ingress routes or component rules belonging to this configuration.
+  rules:
+    # Choose the Kubernetes API group; an empty string means the core API.
+    - apiGroups: [""]
+      # Specify CPU/memory budgets here, or Kubernetes resource names inside an RBAC rule.
+      resources: [pods, pods/log]
+      # Allow only the listed API operations, such as get/read or create/update/delete.
+      verbs: [get, list, watch]
+  # Keep this empty to avoid granting Alloy cluster-wide access.
+  clusterRules: []
+# Configure the log collector process and its pipeline.
+alloy:
+  # Specify CPU/memory budgets here, or Kubernetes resource names inside an RBAC rule.
+  resources:
+    # Reserve these resources for scheduling on the existing small worker nodes.
+    requests:
+      # Set CPU in cores or millicores; 1000m equals one CPU core.
+      cpu: 25m
+      # Set memory; Mi and Gi are binary mebibyte/gibibyte units.
+      memory: 96Mi
+    # Cap the container's resource use; exceeding memory limits can cause a restart.
+    limits:
+      # Set CPU in cores or millicores; 1000m equals one CPU core.
+      cpu: 300m
+      # Set memory; Mi and Gi are binary mebibyte/gibibyte units.
+      memory: 192Mi
+  # Store the Alloy pipeline in a Kubernetes ConfigMap rather than in the image.
+  configMap:
+    # The indented block below is Alloy language, not YAML; // comments explain its steps.
+    content: |
+      // Set Alloy's own diagnostic logging level.
+      logging {
+        // Keep collector logs at INFO rather than noisy debug output.
+        level = "info"
+      }
+
+      // Discover application pods using the Kubernetes API and the collector's scoped service account.
+      discovery.kubernetes "application" {
+        // Discover pod/container targets instead of nodes or other resource types.
+        role = "pod"
+        // Restrict discovery to the two application environments.
+        namespaces {
+          // Watch only dev and prod; monitoring and system namespaces are excluded.
+          names = ["dev", "prod"]
+        }
+        // Further restrict which pods become log-collection targets.
+        selectors {
+          // Discover pod/container targets instead of nodes or other resource types.
+          role = "pod"
+          // Match the application label used by both blue and green Deployments.
+          label = "app=devops-demo"
+        }
+      }
+
+      // Convert Kubernetes discovery metadata into readable Loki labels and discard unwanted containers.
+      discovery.relabel "application" {
+        // Use the output of the previous discovery or relabel stage.
+        targets = discovery.kubernetes.application.targets
+        // Apply one filter or label transformation to every discovered target.
+        rule {
+          // Read the listed Kubernetes discovery metadata field.
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          // Keep only targets matching the regular expression in this rule.
+          action = "keep"
+          // Collect website and Istio proxy containers, excluding completed init containers.
+          regex = "website|istio-proxy"
+        }
+        // Apply one filter or label transformation to every discovered target.
+        rule {
+          // Read the listed Kubernetes discovery metadata field.
+          source_labels = ["__meta_kubernetes_namespace"]
+          // Name the Loki label attached to each log stream.
+          target_label = "namespace"
+        }
+        // Apply one filter or label transformation to every discovered target.
+        rule {
+          // Read the listed Kubernetes discovery metadata field.
+          source_labels = ["__meta_kubernetes_pod_name"]
+          // Name the Loki label attached to each log stream.
+          target_label = "pod"
+        }
+        // Apply one filter or label transformation to every discovered target.
+        rule {
+          // Read the listed Kubernetes discovery metadata field.
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          // Name the Loki label attached to each log stream.
+          target_label = "container"
+        }
+        // Apply one filter or label transformation to every discovered target.
+        rule {
+          // Name the Loki label attached to each log stream.
+          target_label = "app"
+          // Attach the stable application label used by all dashboard queries.
+          replacement = "devops-demo"
+        }
+      }
+
+      // Read each selected container's stdout/stderr through Kubernetes pod-log APIs.
+      loki.source.kubernetes "application" {
+        // Use the output of the previous discovery or relabel stage.
+        targets = discovery.relabel.application.output
+        // Send collected entries to the local Loki writer component.
+        forward_to = [loki.write.local.receiver]
+      }
+
+      // Batch and deliver log entries to the configured Loki push endpoint.
+      loki.write "local" {
+        // Configure the destination that receives collected log entries.
+        endpoint {
+          // Use the private in-cluster Loki push API; Grafana Cloud is not connected yet.
+          url = "http://loki.monitoring.svc.cluster.local:3100/loki/api/v1/push"
+        }
+      }

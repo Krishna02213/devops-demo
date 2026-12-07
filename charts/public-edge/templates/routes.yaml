@@ -1,61 +1,122 @@
+# Select the API/schema version that understands this document.
 apiVersion: networking.istio.io/v1
+# Declare the resource type to create or configure.
 kind: VirtualService
+# Identify the resource and attach labels or annotations.
 metadata:
+  # Set this object's name; references elsewhere must use the same name.
   name: devops-demo-public
+# Describe the desired Kubernetes resource configuration.
 spec:
+  # Accept these HTTP hostnames; * accepts any host for this learning demo.
   hosts: ["*"]
+  # Attach these routes to the named Istio Gateway.
   gateways: [public-gateway]
+  # List HTTP route matches and their destinations in priority order.
   http:
+    # Name this ordered Istio rule for its environment and live/preview purpose.
     - name: dev-preview-slash
+      # Apply this route only to requests satisfying these match conditions.
       match:
+        # Match the request path exactly or by prefix as specified.
         - uri: {exact: /dev/preview}
+      # Send a client redirect to add the trailing slash before resolving relative asset URLs.
       redirect: {uri: /dev/preview/}
+    # Name this ordered Istio rule for its environment and live/preview purpose.
     - name: dev-preview
+      # Apply this route only to requests satisfying these match conditions.
       match:
+        # Match the request path exactly or by prefix as specified.
         - uri: {prefix: /dev/preview/}
+      # Remove the environment/preview prefix before the backend sees the request.
       rewrite: {uri: /}
+      # Send matching traffic to the destination Service below.
       route:
+        # Identify the backend Kubernetes Service receiving the request.
         - destination:
+            # Use the fully qualified Service DNS name, including the dev/prod namespace.
             host: devops-demo-preview.dev.svc.cluster.local
+            # Set this listener, Service or destination port.
             port: {number: 80}
+      # Add headers that identify which route handled this response.
       headers:
+        # Configure headers on the HTTP response sent back to the visitor.
         response:
+          # Set diagnostic environment and live/preview headers without changing the response body.
           set: {x-route-environment: dev, x-route-mode: preview}
+    # Name this ordered Istio rule for its environment and live/preview purpose.
     - name: dev-slash
+      # Apply this route only to requests satisfying these match conditions.
       match:
+        # Match the request path exactly or by prefix as specified.
         - uri: {exact: /dev}
+      # Send a client redirect to add the trailing slash before resolving relative asset URLs.
       redirect: {uri: /dev/}
+    # Name this ordered Istio rule for its environment and live/preview purpose.
     - name: dev-live
+      # Apply this route only to requests satisfying these match conditions.
       match:
+        # Match the request path exactly or by prefix as specified.
         - uri: {prefix: /dev/}
+      # Remove the environment/preview prefix before the backend sees the request.
       rewrite: {uri: /}
+      # Send matching traffic to the destination Service below.
       route:
+        # Identify the backend Kubernetes Service receiving the request.
         - destination:
+            # Use the fully qualified Service DNS name, including the dev/prod namespace.
             host: devops-demo.dev.svc.cluster.local
+            # Set this listener, Service or destination port.
             port: {number: 80}
+      # Add headers that identify which route handled this response.
       headers:
+        # Configure headers on the HTTP response sent back to the visitor.
         response:
+          # Set diagnostic environment and live/preview headers without changing the response body.
           set: {x-route-environment: dev, x-route-mode: live}
+    # Name this ordered Istio rule for its environment and live/preview purpose.
     - name: prod-preview-slash
+      # Apply this route only to requests satisfying these match conditions.
       match:
+        # Match the request path exactly or by prefix as specified.
         - uri: {exact: /preview}
+      # Send a client redirect to add the trailing slash before resolving relative asset URLs.
       redirect: {uri: /preview/}
+    # Name this ordered Istio rule for its environment and live/preview purpose.
     - name: prod-preview
+      # Apply this route only to requests satisfying these match conditions.
       match:
+        # Match the request path exactly or by prefix as specified.
         - uri: {prefix: /preview/}
+      # Remove the environment/preview prefix before the backend sees the request.
       rewrite: {uri: /}
+      # Send matching traffic to the destination Service below.
       route:
+        # Identify the backend Kubernetes Service receiving the request.
         - destination:
+            # Use the fully qualified Service DNS name, including the dev/prod namespace.
             host: devops-demo-preview.prod.svc.cluster.local
+            # Set this listener, Service or destination port.
             port: {number: 80}
+      # Add headers that identify which route handled this response.
       headers:
+        # Configure headers on the HTTP response sent back to the visitor.
         response:
+          # Set diagnostic environment and live/preview headers without changing the response body.
           set: {x-route-environment: prod, x-route-mode: preview}
+    # Name this ordered Istio rule for its environment and live/preview purpose.
     - name: prod-live
+      # Send matching traffic to the destination Service below.
       route:
+        # Identify the backend Kubernetes Service receiving the request.
         - destination:
+            # Use the fully qualified Service DNS name, including the dev/prod namespace.
             host: devops-demo.prod.svc.cluster.local
+            # Set this listener, Service or destination port.
             port: {number: 80}
+      # Add headers that identify which route handled this response.
       headers:
+        # Configure headers on the HTTP response sent back to the visitor.
         response:
+          # Set diagnostic environment and live/preview headers without changing the response body.
           set: {x-route-environment: prod, x-route-mode: live}

@@ -1,0 +1,132 @@
+# Small learning installation; logs are lost if the Loki pod is replaced.
+# Run Loki as one monolithic process rather than many separate services.
+deploymentMode: Monolithic
+# Control Kubernetes API permissions created by this chart.
+rbac:
+  # Create namespace-scoped Loki RBAC instead of cluster-wide permissions.
+  namespaced: true
+# Configure the optional rule-watching sidecar; it is disabled for this learning setup.
+sidecar:
+  # List the permissions, Ingress routes or component rules belonging to this configuration.
+  rules:
+    # Enable or disable this parent component/feature according to this value.
+    enabled: false
+# Configure the local log database and its query/retention settings.
+loki:
+  # Disable Loki tenant authentication internally; its Service is private and is not exposed on the ALB.
+  auth_enabled: false
+  # Set common Loki process settings.
+  commonConfig:
+    # Store one copy per log stream because this lab has one Loki replica.
+    replication_factor: 1
+  # Describe how Loki writes and indexes its log data.
+  schemaConfig:
+    # List dated Loki storage schema definitions.
+    configs:
+      # Apply this storage schema to logs with timestamps on or after this date.
+      - from: "2024-04-01"
+        # Use the TSDB index format for Loki log lookup.
+        store: tsdb
+        # Store Loki chunks on its local filesystem in this learning configuration.
+        object_store: filesystem
+        # Select the Loki storage schema version.
+        schema: v13
+        # Configure Loki's log index naming and time partitions.
+        index:
+          # Prefix names of Loki index partitions; this is separate from the application S3 PDF prefix.
+          prefix: loki_index_
+          # Create a new index time partition every 24 hours.
+          period: 24h
+  # Choose filesystem log storage independently from the application's private PDF bucket.
+  storage:
+    # Store Loki data in its temporary local volume.
+    type: filesystem
+  # Bound Loki ingestion, query parallelism and retention for the small cluster.
+  limits_config:
+    # Make logs eligible for asynchronous deletion after approximately 24 hours.
+    retention_period: 24h
+    # Limit steady log ingestion throughput in megabytes per second.
+    ingestion_rate_mb: 2
+    # Allow only this temporary ingestion burst size.
+    ingestion_burst_size_mb: 4
+    # Keep query fan-out low to conserve CPU and memory.
+    max_query_parallelism: 2
+    # Break larger range queries into these time windows.
+    split_queries_by_interval: 15m
+  # Configure the Loki process responsible for index compaction and retention cleanup.
+  compactor:
+    # Enable asynchronous retention cleanup for old log chunks.
+    retention_enabled: true
+    # Store Loki deletion-request bookkeeping on the local filesystem.
+    delete_request_store: filesystem
+  # Configure Loki's log query worker.
+  querier:
+    # Run at most this many concurrent queries.
+    max_concurrent: 2
+# Configure the one Loki pod used by monolithic mode.
+singleBinary:
+  # Set the number of pods for this workload; zero disables this component's replicas.
+  replicas: 1
+  # Configure the optional rule-watching sidecar; it is disabled for this learning setup.
+  sidecar: false
+  # Control durable volume claims; disabled here means a temporary learning installation.
+  persistence:
+    # Enable or disable this parent component/feature according to this value.
+    enabled: false
+    # Describe the temporary volume used when Loki persistence is disabled.
+    dataVolumeParameters:
+      # Use temporary pod-local storage; replacing the pod loses this data.
+      emptyDir:
+        # Limit the emptyDir volume's on-disk size.
+        sizeLimit: 2Gi
+  # Specify CPU/memory budgets here, or Kubernetes resource names inside an RBAC rule.
+  resources:
+    # Reserve these resources for scheduling on the existing small worker nodes.
+    requests:
+      # Set CPU in cores or millicores; 1000m equals one CPU core.
+      cpu: 50m
+      # Set memory; Mi and Gi are binary mebibyte/gibibyte units.
+      memory: 256Mi
+      # Reserve or limit temporary local disk usage for this container.
+      ephemeral-storage: 256Mi
+    # Cap the container's resource use; exceeding memory limits can cause a restart.
+    limits:
+      # Set CPU in cores or millicores; 1000m equals one CPU core.
+      cpu: 500m
+      # Set memory; Mi and Gi are binary mebibyte/gibibyte units.
+      memory: 512Mi
+      # Reserve or limit temporary local disk usage for this container.
+      ephemeral-storage: 3Gi
+# Choose the Service that receives matching Ingress traffic; Loki backend replicas are disabled in
+# monolithic mode.
+backend:
+  # Set the number of pods for this workload; zero disables this component's replicas.
+  replicas: 0
+# Disable a separate Loki read deployment in this one-process installation.
+read:
+  # Set the number of pods for this workload; zero disables this component's replicas.
+  replicas: 0
+# Disable a separate Loki write deployment in this one-process installation.
+write:
+  # Set the number of pods for this workload; zero disables this component's replicas.
+  replicas: 0
+# Select the NAT gateway mode here, or the Loki gateway component in logging values.
+gateway:
+  # Enable or disable this parent component/feature according to this value.
+  enabled: false
+# Disable the optional synthetic log canary to reduce resource usage.
+lokiCanary:
+  # Enable or disable this parent component/feature according to this value.
+  enabled: false
+# Disable the extra cache pods for Loki log chunks in this small lab.
+chunksCache:
+  # Enable or disable this parent component/feature according to this value.
+  enabled: false
+# Disable the extra query-result cache pods in this small lab.
+resultsCache:
+  # Enable or disable this parent component/feature according to this value.
+  enabled: false
+# Disable the optional chart test workload when its enabled value is false.
+test:
+  # Enable or disable this parent component/feature according to this value.
+  enabled: false

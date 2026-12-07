@@ -1,26 +1,46 @@
+# Set the pod replica count consumed by this Helm chart.
 replicaCount: 1
 
+# Choose the Docker image to run.
 image:
+  # Set the image name/registry; CI overrides this with the ECR repository URI.
   repository: devops-demo
+  # Choose the image version; blue-green deployments use their individual colour tags.
   tag: local
+  # Control when Kubernetes checks the registry for the image.
   pullPolicy: IfNotPresent
 
+# Configure an internal Kubernetes Service or the Ingress destination Service.
 service:
+  # Set this listener, Service or destination port.
   port: 80
 
+# Document the port where the Python server listens inside the container.
 containerPort: 8080
 
 
+# Configure the two deployment slots and the colour currently receiving live traffic.
 blueGreen:
+  # Select the colour used by the live Service; preview selects the other colour.
   activeSlot: blue
+  # Keep an independent image tag for each colour to retain a rollback version.
   images:
+    # Set the image tag used by the blue Deployment.
     blue: local
+    # Set the image tag used by the green Deployment.
     green: local
 
+# Configure the PDF storage bucket and IAM service account used by the application.
 s3:
+  # Enable or disable this parent component/feature according to this value.
   enabled: false
+  # Use this private S3 bucket to store application PDF objects.
   bucket: ""
+  # Use the Mumbai AWS region for this configuration.
   region: ap-south-1
+  # Restrict object names to the selected environment's PDF folder.
   prefix: ""
+  # Associate the service account with the Terraform-managed IAM role for this environment.
   roleArn: ""
+  # Run application pods with the identity whose IAM trust permits S3 access.
   serviceAccountName: devops-demo-s3

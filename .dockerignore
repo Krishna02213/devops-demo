@@ -1,12 +1,24 @@
+# Exclude local SQLite files and test evidence; they are not application source.
 data/
+# Exclude repository history and Git metadata from the Docker build context.
 .git/
+# Exclude automatically generated Python bytecode cache directories.
 __pycache__/
+# Exclude compiled Python files, including .pyc and .pyo.
 *.py[cod]
+# Exclude local environment files that may contain private settings.
 .env
+# Exclude environment-specific private settings files from Docker builds.
 .env.*
+# Exclude Finder folder-display metadata created by macOS.
 .DS_Store
+# Exclude the local Python virtual environment; dependencies are installed separately.
 .venv/
+# Exclude downloaded Terraform providers and initialization metadata.
 .terraform/
+# Exclude Terraform state, which may contain sensitive configuration.
 *.tfstate
+# Exclude Terraform state backups as well as the main state file.
 *.tfstate.*
+# Exclude saved Terraform plans, which can contain private resource details.
 *.tfplan

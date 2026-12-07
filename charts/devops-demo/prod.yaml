@@ -1,9 +1,17 @@
+# Set the pod replica count consumed by this Helm chart.
 replicaCount: 1
 
+# Configure the PDF storage bucket and IAM service account used by the application.
 s3:
+  # Enable or disable this parent component/feature according to this value.
   enabled: true
+  # Use this private S3 bucket to store application PDF objects.
   bucket: devops-demo-pdfs-946935221576-ap-south-1
+  # Use the Mumbai AWS region for this configuration.
   region: ap-south-1
+  # Restrict object names to the selected environment's PDF folder.
   prefix: prod/pdfs
+  # Associate the service account with the Terraform-managed IAM role for this environment.
   roleArn: arn:aws:iam::946935221576:role/devops-demo-prod-s3-role
+  # Run application pods with the identity whose IAM trust permits S3 access.
   serviceAccountName: devops-demo-s3

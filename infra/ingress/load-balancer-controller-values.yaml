@@ -1,14 +1,28 @@
+# Identify the EKS cluster the AWS controller operates on.
 clusterName: devops-demo
+# Use the Mumbai AWS region for this configuration.
 region: ap-south-1
+# Tell the controller which existing VPC contains the cluster and ALB subnets.
 vpcId: vpc-01a0601bdc476a235
+# Set the pod replica count consumed by this Helm chart.
 replicaCount: 1
+# Configure the Kubernetes identity used by this component.
 serviceAccount:
+  # Choose whether this chart creates the service account; false reuses its existing IRSA identity.
   create: false
+  # Set this object's name; references elsewhere must use the same name.
   name: aws-load-balancer-controller
+# Specify CPU/memory budgets here, or Kubernetes resource names inside an RBAC rule.
 resources:
+  # Reserve these resources for scheduling on the existing small worker nodes.
   requests:
+    # Set CPU in cores or millicores; 1000m equals one CPU core.
     cpu: 50m
+    # Set memory; Mi and Gi are binary mebibyte/gibibyte units.
     memory: 128Mi
+  # Cap the container's resource use; exceeding memory limits can cause a restart.
   limits:
+    # Set CPU in cores or millicores; 1000m equals one CPU core.
     cpu: 250m
+    # Set memory; Mi and Gi are binary mebibyte/gibibyte units.
     memory: 256Mi

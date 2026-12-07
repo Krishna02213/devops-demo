@@ -1,1 +1,2 @@
+# Boto3 is the AWS Python SDK used by s3_storage.py; pip also installs its compatible Botocore dependencies.
 boto3==1.44.19

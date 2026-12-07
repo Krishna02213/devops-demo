@@ -1,1 +1,2 @@
+# Forward the ALB Ingress to this existing Istio gateway Service.
 gatewayService: istio-ingressgateway

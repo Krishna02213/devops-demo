@@ -1,34 +1,68 @@
+<!-- Choose modern HTML5 parsing for this document. -->
 <!doctype html>
+<!-- Set the page language to English for screen readers and browsers. -->
 <html lang="en">
+<!-- Begin the metadata/resources section; it is not displayed as page content. -->
 <head>
+  <!-- Decode text as UTF-8, including punctuation and the header icon. -->
   <meta charset="utf-8">
+  <!-- Scale the layout to the device width for phones and desktop screens. -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Provide the short description used by search engines and link previews. -->
   <meta name="description" content="A simple place to save your details and PDF documents.">
+  <!-- Name the browser tab My Workspace. -->
   <title>My Workspace</title>
+  <!-- Load the stylesheet relative to this environment's URL path. -->
   <link rel="stylesheet" href="styles.css">
+  <!-- Load app.js after HTML parsing so its DOM selectors can find the form and entries list. -->
   <script src="app.js" defer></script>
+<!-- Finish the metadata/resources section. -->
 </head>
+<!-- Begin the visible page content. -->
 <body>
+  <!-- Show a home link and runtime badge; app.js replaces Local demo with environment, colour and version. -->
   <header><a href="./" class="brand"><span aria-hidden="true">▤</span> My Workspace</a><span class="local-label">Local demo</span></header>
+  <!-- Group the page's primary content for accessibility. -->
   <main>
+    <!-- Show the introduction and heading; the line break controls the two-line title. -->
     <div class="intro"><p class="eyebrow">KEEP IT SIMPLE</p><h1>Your details.<br>Your documents.</h1><p>A small space to save a few details and keep a PDF alongside them.</p></div>
+    <!-- Create the responsive grid that holds the form and the saved entries panel. -->
     <div class="layout">
+      <!-- Create the form card and associate it with its heading for assistive technology. -->
       <section class="card" aria-labelledby="form-title">
+        <!-- Label the form section and explain that attaching a PDF is optional. -->
         <h2 id="form-title">Add your details</h2><p class="hint">Fill in your name and attach a PDF if you like.</p>
+        <!-- Create the form that app.js submits as JSON to the relative api/entries endpoint. -->
         <form id="entry-form">
+          <!-- Create the required name field, with matching label, autocomplete and a 100-character limit. -->
           <label for="name">Name <span>*</span></label><input id="name" name="name" autocomplete="name" required maxlength="100" placeholder="Your full name">
+          <!-- Create an optional email field with browser email-format validation and a 254-character limit. -->
           <label for="email">Email <span class="optional">Optional</span></label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com">
+          <!-- Create the optional note field with a 1,000-character limit and three visible text rows. -->
           <label for="note">A few details <span class="optional">Optional</span></label><textarea id="note" name="note" maxlength="1000" rows="3" placeholder="Tell us a little about yourself"></textarea>
+          <!-- Label the optional file input so it is accessible. -->
           <label for="pdf">Attach a PDF <span class="optional">Optional</span></label>
+          <!-- Let the visitor select a local PDF; accept filters the picker but server-side validation is still required. -->
           <div class="file-box"><input id="pdf" name="pdf" type="file" accept=".pdf,application/pdf" aria-describedby="file-help"><p id="file-help">PDF files only · Up to 5 MB</p></div>
+          <!-- Submit the form through the JavaScript handler; its controls are disabled while saving. -->
           <button id="save-button" type="submit">Save details</button>
+          <!-- Announce save progress/errors politely to screen readers without moving keyboard focus. -->
           <p id="status" role="status" aria-live="polite"></p>
+        <!-- Finish the details form. -->
         </form>
+      <!-- Finish the form card. -->
       </section>
+      <!-- Create the saved-entries card, Refresh button and live list container populated safely by app.js. -->
       <section class="card saved-card" aria-labelledby="saved-title"><div class="section-heading"><h2 id="saved-title">Saved entries</h2><button id="refresh" class="text-button" type="button">Refresh</button></div><p class="hint">Your saved details and uploaded PDFs appear here.</p><div id="entries" aria-live="polite"><p class="empty">Loading your entries…</p></div></section>
+    <!-- Finish the two-panel grid. -->
     </div>
+    <!-- Provide an initial storage note; app.js replaces it with the actual local/S3 storage explanation. -->
     <p class="storage-note">Learning demo: use test data only. Details and PDFs are temporary and separate for each version; S3 comes later.</p>
+  <!-- Finish the main page content. -->
   </main>
+  <!-- Display the site name and short footer message. -->
   <footer>My Workspace <span>A simple start. Room to grow.</span></footer>
+<!-- Finish the visible document. -->
 </body>
+<!-- Finish the HTML document. -->
 </html>
