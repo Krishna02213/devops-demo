@@ -38,5 +38,4 @@ spec:
               mountPath: /app/data
       volumes:
         - name: data
-          persistentVolumeClaim:
-            claimName: {{ .Release.Name }}-data
+          emptyDir: {}

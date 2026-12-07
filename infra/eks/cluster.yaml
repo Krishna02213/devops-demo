@@ -17,7 +17,7 @@ vpc:
     privateAccess: true
 
 managedNodeGroups:
-  - name: demo-workers
+  - name: demo-workers-arm
     instanceType: t4g.small
     amiFamily: AmazonLinux2023
     desiredCapacity: 2
