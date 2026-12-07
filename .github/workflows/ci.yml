@@ -59,3 +59,36 @@ jobs:
 
       - name: Verify AWS identity
         run: aws sts get-caller-identity
+
+  push-image:
+    name: Push image to ECR
+    needs: [validate, aws-auth]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ap-south-1
+      ECR_REGISTRY: 946935221576.dkr.ecr.ap-south-1.amazonaws.com
+      IMAGE_TAG: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Authenticate using GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::946935221576:role/devops-demo-github-actions-role
+          aws-region: ap-south-1
+
+      - name: Sign Docker into ECR
+        run: |
+          aws ecr get-login-password --region "$AWS_REGION" |
+            docker login --username AWS --password-stdin "$ECR_REGISTRY"
+
+      - name: Build and push image
+        run: |
+          IMAGE_URI="$ECR_REGISTRY/devops-demo:$IMAGE_TAG"
+          docker build --platform linux/amd64 -t "$IMAGE_URI" .
+          docker push "$IMAGE_URI"
