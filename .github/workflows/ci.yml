@@ -42,3 +42,20 @@ jobs:
 
       - name: Build Docker image
         run: docker build -t devops-demo:ci .
+
+  aws-auth:
+    name: Verify AWS role authentication
+    needs: validate
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - name: Authenticate using GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::946935221576:role/devops-demo-github-actions-role
+          aws-region: ap-south-1
+
+      - name: Verify AWS identity
+        run: aws sts get-caller-identity
