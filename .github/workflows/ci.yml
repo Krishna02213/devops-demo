@@ -1,0 +1,44 @@
+name: Build and validate Helm chart
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Install Helm
+        uses: azure/setup-helm@v5.1.0
+        with:
+          version: v4.3.2
+
+      - name: Select environment
+        env:
+          TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
+        run: |
+          if [ "$TARGET_BRANCH" = "main" ]; then
+            echo "NAMESPACE=prod" >> "$GITHUB_ENV"
+          else
+            echo "NAMESPACE=dev" >> "$GITHUB_ENV"
+          fi
+
+      - name: Validate Helm chart
+        run: |
+          helm lint charts/devops-demo \
+            -f "charts/devops-demo/$NAMESPACE.yaml"
+
+          helm template devops-demo charts/devops-demo \
+            --namespace "$NAMESPACE" \
+            -f "charts/devops-demo/$NAMESPACE.yaml" > /dev/null
+
+      - name: Build Docker image
+        run: docker build -t devops-demo:ci .
