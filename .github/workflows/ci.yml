@@ -82,6 +82,11 @@ jobs:
           role-to-assume: arn:aws:iam::946935221576:role/devops-demo-github-actions-role
           aws-region: ap-south-1
 
+      - name: Enable ARM builds
+        uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
+
       - name: Sign Docker into ECR
         run: |
           aws ecr get-login-password --region "$AWS_REGION" |
@@ -90,5 +95,5 @@ jobs:
       - name: Build and push image
         run: |
           IMAGE_URI="$ECR_REGISTRY/devops-demo:$IMAGE_TAG"
-          docker build --platform linux/amd64 -t "$IMAGE_URI" .
+          docker build --platform linux/arm64 -t "$IMAGE_URI" .
           docker push "$IMAGE_URI"
