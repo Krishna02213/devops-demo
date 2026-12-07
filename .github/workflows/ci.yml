@@ -82,6 +82,11 @@ jobs:
           role-to-assume: arn:aws:iam::946935221576:role/devops-demo-github-actions-role
           aws-region: ap-south-1
 
+      - name: Enable ARM builds
+        uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm64
+
       - name: Sign Docker into ECR
         run: |
           aws ecr get-login-password --region "$AWS_REGION" |
@@ -90,5 +95,71 @@ jobs:
       - name: Build and push image
         run: |
           IMAGE_URI="$ECR_REGISTRY/devops-demo:$IMAGE_TAG"
-          docker build --platform linux/amd64 -t "$IMAGE_URI" .
+          docker build --platform linux/arm64 -t "$IMAGE_URI" .
           docker push "$IMAGE_URI"
+
+  deploy:
+    name: Deploy with Helm
+    needs: push-image
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-${{ github.ref_name }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      IMAGE_TAG: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Install Helm
+        uses: azure/setup-helm@v5.1.0
+        with:
+          version: v4.3.2
+
+      - name: Install kubectl
+        uses: azure/setup-kubectl@v5.2.0
+        with:
+          version: v1.36.1
+
+      - name: Authenticate using GitHub OIDC
+        uses: aws-actions/configure-aws-credentials@v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::946935221576:role/devops-demo-github-actions-role
+          aws-region: ap-south-1
+
+      - name: Connect to EKS
+        run: |
+          aws eks update-kubeconfig \
+            --name devops-demo \
+            --region ap-south-1
+
+      - name: Select environment
+        run: |
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            echo "NAMESPACE=prod" >> "$GITHUB_ENV"
+          else
+            echo "NAMESPACE=dev" >> "$GITHUB_ENV"
+          fi
+
+      - name: Deploy with Helm
+        run: |
+          helm upgrade --install devops-demo charts/devops-demo \
+            --namespace "$NAMESPACE" \
+            -f "charts/devops-demo/$NAMESPACE.yaml" \
+            --set-string image.repository=946935221576.dkr.ecr.ap-south-1.amazonaws.com/devops-demo \
+            --set-string image.tag="$IMAGE_TAG" \
+            --server-side=false \
+            --wait=legacy \
+            --rollback-on-failure \
+            --timeout 300s \
+            --history-max 10
+
+      - name: Verify deployment
+        run: |
+          kubectl rollout status deployment/devops-demo \
+            --namespace "$NAMESPACE" --timeout=300s
+          helm status devops-demo --namespace "$NAMESPACE"

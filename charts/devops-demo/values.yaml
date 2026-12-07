@@ -10,5 +10,3 @@ service:
 
 containerPort: 8080
 
-storage:
-  size: 1Gi
