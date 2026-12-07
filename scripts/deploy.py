@@ -5,7 +5,8 @@ import os
 import subprocess
 import time
 from urllib.error import URLError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
+from pathlib import Path
 
 
 def run(*args, capture=False):
@@ -24,6 +25,18 @@ def check(base, namespace, slot, version):
                 assert response.status == 200
             with urlopen(base, timeout=10) as response:
                 assert b'My Workspace' in response.read()
+            with urlopen(base + 'api/storage', timeout=10) as response:
+                assert json.load(response)['mode'] == 's3'
+            pdf = (Path(__file__).resolve().parent.parent / 'tests/fixtures/sample.pdf').read_bytes()
+            upload = Request(base + 'api/uploads', data=pdf,
+                             headers={'Content-Type': 'application/pdf'}, method='POST')
+            with urlopen(upload, timeout=30) as response:
+                saved = json.load(response)
+                assert response.status == 201 and saved['storage'] == 's3'
+                assert saved['key'].startswith(namespace + '/pdfs/')
+            with urlopen(base + 'api/files/' + saved['id'], timeout=30) as response:
+                assert response.read() == pdf, 'S3 round-trip bytes differ'
+            print(f'PDF round-trip to S3 passed: {namespace}/{slot}', flush=True)
             print(f'HTTP checks passed: {namespace}/{slot}, image {version}', flush=True)
             return
         except (URLError, TimeoutError, AssertionError, ValueError) as error:

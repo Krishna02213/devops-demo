@@ -16,3 +16,11 @@ blueGreen:
   images:
     blue: local
     green: local
+
+s3:
+  enabled: false
+  bucket: ""
+  region: ap-south-1
+  prefix: ""
+  roleArn: ""
+  serviceAccountName: devops-demo-s3
