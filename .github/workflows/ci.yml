@@ -1,168 +1,389 @@
+# Name of the workflow displayed in the GitHub Actions tab
 name: Build and validate Helm chart
 
+# Define when the workflow should be triggered
 on:
+  # Trigger when code is pushed to the specified branches
   push:
     branches: [develop, main]
+
+  # Trigger when a pull request targets these branches
   pull_request:
     branches: [develop, main]
 
+# Default permissions available to workflow jobs
 permissions:
+  # Allow reading repository files without modifying them
   contents: read
 
+# Define all the jobs in the CI/CD pipeline
 jobs:
+
+  # JOB 1: Validate Helm chart, test application and build Docker image
   validate:
+
+    # Use a GitHub-hosted Ubuntu virtual machine
     runs-on: ubuntu-latest
+
+    # Define the steps executed sequentially inside this job
     steps:
+
+      # Download the repository code onto the runner
       - name: Checkout code
+
+        # Use the GitHub checkout action version 7
         uses: actions/checkout@v7
 
+      # Install Helm on the runner
       - name: Install Helm
+
+        # Use the Azure Helm installation action
         uses: azure/setup-helm@v5.1.0
+
+        # Pass configuration parameters to the action
         with:
+
+          # Specify the Helm version to install
           version: v4.3.2
 
+      # Determine whether the target environment is dev or prod
       - name: Select environment
+
+        # Define environment variables for this step
         env:
+
+          # For PRs, use the target branch; otherwise, use the current branch
           TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
+
+        # Execute the following shell commands
         run: |
+          # Check whether the target branch is main
           if [ "$TARGET_BRANCH" = "main" ]; then
+            # Set production namespace for subsequent steps
             echo "NAMESPACE=prod" >> "$GITHUB_ENV"
           else
+            # Set development namespace for subsequent steps
             echo "NAMESPACE=dev" >> "$GITHUB_ENV"
           fi
 
+      # Validate the Helm chart before deployment
       - name: Validate Helm chart
         run: |
+          # Check the Helm chart for syntax and configuration errors
+          # Use the values file corresponding to the selected environment
           helm lint charts/devops-demo \
             -f "charts/devops-demo/$NAMESPACE.yaml"
 
+          # Render Kubernetes manifests from the Helm chart
+          # Use devops-demo as the Helm release name
+          # Set the selected Kubernetes namespace
+          # Load the environment-specific values file
+          # Redirect generated output to /dev/null
           helm template devops-demo charts/devops-demo \
             --namespace "$NAMESPACE" \
             -f "charts/devops-demo/$NAMESPACE.yaml" > /dev/null
 
+      # Install Python packages required by the application
       - name: Install application dependencies
+
+        # Read and install dependencies from requirements.txt
         run: python3 -m pip install -r requirements.txt
 
+      # Run tests to check application rollout safety
       - name: Test rollout safety
+
+        # Automatically discover and execute unit tests in the tests directory
         run: python3 -m unittest discover -s tests
 
+      # Check whether the application Docker image builds successfully
       - name: Build Docker image
+
+        # Build using the Dockerfile in the current directory
+        # Assign devops-demo as the image name and ci as the tag
         run: docker build -t devops-demo:ci .
 
+
+  # JOB 2: Verify AWS authentication using GitHub OIDC
   aws-auth:
+
+    # Display name of the job in GitHub Actions
     name: Verify AWS role authentication
+
+    # Execute only after the validate job completes successfully
     needs: validate
+
+    # Run this job only for push events, not pull requests
     if: github.event_name == 'push'
+
+    # Use a GitHub-hosted Ubuntu runner
     runs-on: ubuntu-latest
+
+    # Define permissions specifically for this job
     permissions:
+
+      # Allow GitHub Actions to request an OIDC identity token
       id-token: write
+
+    # Define the AWS authentication steps
     steps:
+
+      # Authenticate with AWS without permanent access keys
       - name: Authenticate using GitHub OIDC
+
+        # Use the official AWS credentials configuration action
         uses: aws-actions/configure-aws-credentials@v6.3.2
+
+        # Provide AWS authentication configuration
         with:
+
+          # Specify the IAM role that GitHub Actions should assume
           role-to-assume: arn:aws:iam::946935221576:role/devops-demo-github-actions-role
+
+          # Specify the AWS Mumbai region
           aws-region: ap-south-1
 
+      # Verify that AWS authentication was successful
       - name: Verify AWS identity
+
+        # Display the AWS account, user ID and assumed role ARN
         run: aws sts get-caller-identity
 
+
+  # JOB 3: Build and push the application Docker image to Amazon ECR
   push-image:
+
+    # Display name of the job in GitHub Actions
     name: Push image to ECR
+
+    # Wait for both validation and AWS authentication to succeed
     needs: [validate, aws-auth]
+
+    # Push Docker images only when code is pushed to a branch
     if: github.event_name == 'push'
+
+    # Use a GitHub-hosted Ubuntu runner
     runs-on: ubuntu-latest
+
+    # Define permissions required by this job
     permissions:
+
+      # Allow reading repository files
       contents: read
+
+      # Allow requesting an OIDC token for AWS authentication
       id-token: write
+
+    # Define environment variables available throughout this job
     env:
+
+      # AWS region where the ECR repository is located
       AWS_REGION: ap-south-1
+
+      # Amazon ECR registry URL for the AWS account
       ECR_REGISTRY: 946935221576.dkr.ecr.ap-south-1.amazonaws.com
+
+      # Generate a unique Docker image tag using:
+      # github.sha         = Commit SHA
+      # github.run_id      = Unique workflow run ID
+      # github.run_attempt = Current workflow execution attempt
       IMAGE_TAG: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+    # Define the image build and push steps
     steps:
+
+      # Download repository files onto this runner
       - name: Checkout code
+
+        # Use checkout action version 7
         uses: actions/checkout@v7
 
+      # Authenticate with AWS using GitHub OIDC
       - name: Authenticate using GitHub OIDC
+
+        # Configure temporary AWS credentials on the runner
         uses: aws-actions/configure-aws-credentials@v6.3.2
+
         with:
+
+          # Assume the IAM role authorized for GitHub Actions
           role-to-assume: arn:aws:iam::946935221576:role/devops-demo-github-actions-role
+
+          # Set the AWS region to Mumbai
           aws-region: ap-south-1
 
+      # Enable cross-platform Docker image builds
       - name: Enable ARM builds
+
+        # Install and configure QEMU for CPU architecture emulation
         uses: docker/setup-qemu-action@v4
+
         with:
+
+          # Enable ARM64 architecture support
           platforms: arm64
 
+      # Authenticate the Docker client with Amazon ECR
       - name: Sign Docker into ECR
         run: |
+          # Request a temporary authentication password from ECR
+          # Pass the password directly to Docker using standard input
+          # Log in to the ECR registry using AWS as the username
           aws ecr get-login-password --region "$AWS_REGION" |
             docker login --username AWS --password-stdin "$ECR_REGISTRY"
 
+      # Build the application image and upload it to Amazon ECR
       - name: Build and push image
         run: |
+          # Construct the complete image URI with registry, repository and tag
           IMAGE_URI="$ECR_REGISTRY/devops-demo:$IMAGE_TAG"
+
+          # Build a Linux ARM64 Docker image using the current directory
+          # Assign the complete ECR image URI as the image tag
           docker build --platform linux/arm64 -t "$IMAGE_URI" .
+
+          # Upload the Docker image to the Amazon ECR repository
           docker push "$IMAGE_URI"
 
+
+  # JOB 4: Deploy the application to Amazon EKS using Helm
   deploy:
+
+    # Display name of the deployment job
     name: Deploy with Helm
+
+    # Automatically terminate the job if it exceeds 15 minutes
     timeout-minutes: 15
+
+    # Execute only after the image has been successfully pushed to ECR
     needs: push-image
+
+    # Deploy only for push events, not pull requests
     if: github.event_name == 'push'
+
+    # Use a GitHub-hosted Ubuntu runner
     runs-on: ubuntu-latest
+
+    # Control simultaneous deployment executions
     concurrency:
+
+      # Create a separate concurrency group for each branch
+      # Example: deploy-main or deploy-develop
       group: deploy-${{ github.ref_name }}
+
+      # Do not cancel an active deployment when a new one is triggered
       cancel-in-progress: false
+
+    # Define permissions required by the deployment job
     permissions:
+
+      # Allow reading repository files and deployment scripts
       contents: read
+
+      # Allow requesting an OIDC token for AWS authentication
       id-token: write
+
+    # Define environment variables for the deployment job
     env:
+
+      # Generate the same image tag used in the push-image job
+      # This ensures deployment uses the newly uploaded Docker image
       IMAGE_TAG: ${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+    # Define all deployment steps
     steps:
+
+      # Download repository code, Helm charts and deployment scripts
       - name: Checkout code
+
+        # Use checkout action version 7
         uses: actions/checkout@v7
 
+      # Install Helm for managing Kubernetes releases
       - name: Install Helm
+
+        # Use the Azure Helm installation action
         uses: azure/setup-helm@v5.1.0
+
         with:
+
+          # Specify the required Helm version
           version: v4.3.2
 
+      # Install kubectl to communicate with Kubernetes
       - name: Install kubectl
+
+        # Use the Azure kubectl installation action
         uses: azure/setup-kubectl@v5.2.0
+
         with:
+
+          # Specify the kubectl version to install
           version: v1.36.1
 
+      # Authenticate with AWS before accessing the EKS cluster
       - name: Authenticate using GitHub OIDC
+
+        # Configure temporary AWS credentials using OIDC
         uses: aws-actions/configure-aws-credentials@v6.3.2
+
         with:
+
+          # Specify the IAM role used by the deployment pipeline
           role-to-assume: arn:aws:iam::946935221576:role/devops-demo-github-actions-role
+
+          # Specify the region containing the EKS cluster
           aws-region: ap-south-1
 
+      # Configure the runner to communicate with the EKS cluster
       - name: Connect to EKS
         run: |
+          # Retrieve EKS cluster connection details
+          # Update the local kubeconfig file
+          # Select the devops-demo cluster in the Mumbai region
           aws eks update-kubeconfig \
             --name devops-demo \
             --region ap-south-1
 
+      # Determine the Kubernetes namespace for deployment
       - name: Select environment
         run: |
+          # Check whether the workflow is running on the main branch
           if [ "$GITHUB_REF_NAME" = "main" ]; then
+            # Deploy to the production namespace
             echo "NAMESPACE=prod" >> "$GITHUB_ENV"
           else
+            # Deploy to the development namespace
             echo "NAMESPACE=dev" >> "$GITHUB_ENV"
           fi
 
+      # Execute the blue-green deployment process
       - name: Stage, test, and promote blue-green release
+
+        # Define environment variables specific to this step
         env:
+
+          # Read the public application URL from GitHub Actions variables
           PUBLIC_BASE_URL: ${{ vars.PUBLIC_BASE_URL }}
+
         run: |
+          # Ensure the public URL is configured and is not empty
+          # Stop this step if the variable is missing
           test -n "$PUBLIC_BASE_URL"
+
+          # Execute the Python script responsible for blue-green deployment
+          # Pass the selected Kubernetes namespace
+          # Pass the newly built Docker image tag
+          # Pass the public application URL for testing
           python3 scripts/deploy.py \
             --namespace "$NAMESPACE" \
             --image-tag "$IMAGE_TAG" \
             --base-url "$PUBLIC_BASE_URL"
 
+      # Check Kubernetes resources and Helm release after deployment
       - name: Verify deployment
         run: |
+          # Display deployments, pods and services in the selected namespace
           kubectl get deployments,pods,services --namespace "$NAMESPACE"
+
+          # Display the current status of the devops-demo Helm release
           helm status devops-demo --namespace "$NAMESPACE"
